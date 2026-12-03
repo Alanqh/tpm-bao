@@ -99,9 +99,19 @@ function boot() {
   check('② 已发布空间=紫色块（#7c3aed 渐变）', bars.some(b => (b.getAttribute('style') || '').includes('#7c3aed')));
   // 当前生效的带绿环+「生效」标
   check('② 当前生效空间带绿色 shadow 与「生效」标', bars.some(b => (b.getAttribute('style') || '').includes('#4ade80') && b.textContent.includes('生效')));
-  // 点击色块 → 打开空间详情
+  // 点击色块 → 悬浮信息卡（fix2：不再直接跳详情页）
   gantt.querySelector('div[onclick]').dispatchEvent(new w.Event('click'));
-  check('② 点击色块打开售卖空间详情页', !d.getElementById('spaceplan-detail-view').classList.contains('hidden') && d.getElementById('spaceplan-detail-title').textContent.includes('GLM4·常规售卖空间'));
+  let barCard = d.getElementById('space-bar-card');
+  check('② 点击色块弹出悬浮信息卡（不直接跳详情）', !!barCard && d.getElementById('spaceplan-detail-view').classList.contains('hidden'));
+  check('② 信息卡含空间名/状态/档期', !!barCard && barCard.textContent.includes('GLM4·常规售卖空间') && barCard.textContent.includes('已发布') && barCard.textContent.includes('2026-11-01 00:00:00'));
+  // 信息卡不含色块 code 噪音：售单元入口在卡片按钮
+  check('② 信息卡含「查看售卖空间详情」按钮', !!barCard && !!barCard.querySelector('button[onclick^="openSpacePlanDetail"]'));
+  // 卡内按钮 → 跳详情页
+  barCard.querySelector('button[onclick^="openSpacePlanDetail"]').dispatchEvent(new w.Event('click', { bubbles: true }));
+  check('② 卡内按钮打开售卖空间详情页', !d.getElementById('spaceplan-detail-view').classList.contains('hidden') && d.getElementById('spaceplan-detail-title').textContent.includes('GLM4·常规售卖空间'));
+  // 关闭路径：切回列表视图清卡片
+  w.eval('closeSpacePlanDetail(); switchSpaceView("list")');
+  check('② 切视图后悬浮卡关闭', !d.getElementById('space-bar-card'));
   // 结构完整性：无撕裂 style（修复前的正则替换曾把 open tag 撕裂成残废 HTML）
   const ganttDivs = gantt.querySelectorAll('div');
   const tornStyles = Array.from(ganttDivs).filter(x => {
@@ -137,7 +147,7 @@ function boot() {
   check('② 未发布空间不影响当前应用（仍仅 sp1）', d.getElementById('space-chart-current').textContent.includes('sp1') && !d.getElementById('space-chart-current').textContent.includes('sp2'));
   w.eval('exitEdit(); backToList()');
 }
-// 甘特图时间线：now 线存在
+// 甘特图时间线：now 线存在 + 富示例（std 4 空间三状态）
 {
   const dom = boot(); const w = dom.window; const d = w.document;
   w.eval('openDetailByCode("maas-product-vtpm-std"); switchInnerTab("space"); switchSpaceView("chart")');
@@ -145,7 +155,25 @@ function boot() {
   check('② 甘特图含当前时刻线（红色 now 线）', htmlStr.includes('#f43f5e') && htmlStr.includes('当前'));
   check('② 甘特图含月份刻度（YYYY-MM）', /20\d{2}-\d{2}/.test(htmlStr));
   check('② 优先级行标签渲染（100）', htmlStr.includes('100'));
-  w.eval('backToList()');
+  // 第60轮-fix2：富示例——std sp1~sp4
+  const bars = Array.from(d.querySelectorAll('#space-gantt div[onclick]'));
+  check('② 富示例：4 个色块（sp1 常驻/sp2 已停用/sp3 待发布/sp4 待生效）', bars.length === 4);
+  const rowDivs = Array.from(d.querySelectorAll('#space-gantt div[style*="height:44px"]'));
+  check('② 富示例：4 条优先级行（300/150/100/60）', rowDivs.length === 4);
+  const sp2bars = bars.filter(b => b.getAttribute('onclick').includes('sp2'));
+  check('② 富示例：sp2 已停用=灰色块', sp2bars.length === 1 && (sp2bars[0].getAttribute('style') || '').includes('#cbd5e1'));
+  const sp3 = bars.filter(b => b.getAttribute('onclick').includes('sp3'));
+  check('② 富示例：sp3 待发布=灰色块', sp3.length === 1 && (sp3[0].getAttribute('style') || '').includes('#cbd5e1'));
+  const sp4 = bars.filter(b => b.getAttribute('onclick').includes('sp4'));
+  check('② 富示例：sp4 已发布待生效=紫色块（无绿环）', sp4.length === 1 && (sp4[0].getAttribute('style') || '').includes('#7c3aed') && !(sp4[0].getAttribute('style') || '').includes('#4ade80'));
+  const sp1 = bars.filter(b => b.getAttribute('onclick').includes('sp1'));
+  check('② 富示例：sp1 当前生效=紫块+绿环（演示空间不抢仲裁）', sp1.length === 1 && (sp1[0].getAttribute('style') || '').includes('#4ade80'));
+  check('② 富示例：当前应用空间仍仅 sp1（sp2~sp4 无 fn 不参与仲裁）', d.getElementById('space-chart-current').textContent.includes('sp1') && !d.getElementById('space-chart-current').textContent.includes('sp2') && !d.getElementById('space-chart-current').textContent.includes('sp4'));
+  // 点击演示空间色块 → 信息卡显示「未配置」
+  sp2bars[0].dispatchEvent(new w.Event('click'));
+  const demoCard = d.getElementById('space-bar-card');
+  check('② 点击演示空间色块：信息卡含名称/未配置 fn 提示', !!demoCard && demoCard.textContent.includes('双十一直播档') && demoCard.textContent.includes('未配置'));
+  w.eval('closeSpaceBarCard(); backToList()');
 }
 
 console.log('第60轮: ' + pass + ' 通过, ' + fail + ' 失败');

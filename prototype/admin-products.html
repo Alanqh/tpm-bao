@@ -1069,9 +1069,14 @@
     // 空间完全不可改（第38轮口径）——任何变更走复制新建；停用需其内无生效中的售卖计划。
     const defaultSpaces = {
       // vtpm 类（fn=''）：常驻空间 sp1（购买量×周期）
+      // 第60轮-fix2：富甘特图示例——sp2 已停用（历史大促档）、sp3 待发布（未来大促档）、sp4 已发布待生效（未来大促档高优先级）
+      // 三者 fnDims 均为空（无 fn → 永不参与仲裁、不生成售卖单元），仅作甘特图/列表状态演示
       'maas-product-vtpm-std': {
         // 第60轮：后端为已发布空间额外返回时效状态（待生效/生效中/已失效）——effStatus 字段；未返回则前端显示 -
-        'sp1': { seq: 1, name: '标准·常驻售卖空间', priority: 100, effStart: '2026-10-01 00:00:00', effEnd: '2027-11-01 00:00:00', status: 'published', effStatus: '生效中', fnDims: { '': ['购买量区间', '购买周期'] }, fnMeasures: { '': { '购买量区间': ['1～100'], '购买周期': ['30天', '60天', '90天'] } } }
+        'sp1': { seq: 1, name: '标准·常驻售卖空间', priority: 100, effStart: '2026-10-01 00:00:00', effEnd: '2027-11-01 00:00:00', status: 'published', effStatus: '生效中', fnDims: { '': ['购买量区间', '购买周期'] }, fnMeasures: { '': { '购买量区间': ['1～100'], '购买周期': ['30天', '60天', '90天'] } } },
+        'sp2': { seq: 2, name: '标准·双十一直播档（已停用）', priority: 300, effStart: '2026-11-01 00:00:00', effEnd: '2026-11-15 00:00:00', status: 'stopped', fnDims: {}, fnMeasures: {} },
+        'sp3': { seq: 3, name: '标准·618大促档（排期中）', priority: 60, effStart: '2027-05-20 00:00:00', effEnd: '2027-06-20 00:00:00', status: 'pending_publish', fnDims: {}, fnMeasures: {} },
+        'sp4': { seq: 4, name: '标准·国庆大促档（已排期待生效）', priority: 150, effStart: '2027-09-25 00:00:00', effEnd: '2027-10-10 00:00:00', status: 'published', effStatus: '待生效', fnDims: {}, fnMeasures: {} }
       },
       'maas-product-vtpm-pro': {
         'sp1': { seq: 1, name: '专业·常驻售卖空间', priority: 100, effStart: '2026-10-01 00:00:00', effEnd: '2027-11-01 00:00:00', status: 'published', effStatus: '生效中', fnDims: { '': ['购买量区间', '购买周期'] }, fnMeasures: { '': { '购买量区间': ['1～100', '500+'], '购买周期': ['30天', '90天'] } } }
@@ -2139,6 +2144,7 @@
     let spaceViewMode = 'list'; // 'list' | 'chart'
     function switchSpaceView(mode) {
       spaceViewMode = mode;
+      closeSpaceBarCard(); // 切视图清掉悬浮信息卡
       document.getElementById('space-list-view').classList.toggle('hidden', mode !== 'list');
       document.getElementById('space-chart-view').classList.toggle('hidden', mode !== 'chart');
       const bl = document.getElementById('space-view-btn-list'), bc = document.getElementById('space-view-btn-chart');
@@ -2146,11 +2152,18 @@
       bc.className = mode === 'chart' ? 'px-3 py-1.5 bg-violet-600 text-white font-medium' : 'px-3 py-1.5 bg-white text-slate-600 hover:bg-slate-50';
       if (mode === 'chart') renderSpaceGantt();
     }
-    // 甘特图渲染：横轴=时间、纵轴=优先级；已发布=紫色、待发布/已停用=灰色；点击色块打开空间详情
+    // 第60轮-fix2：点甘特图空白处关闭悬浮信息卡（色块 onclick 已 stopPropagation）
+    document.addEventListener('click', function (ev) {
+      const card = document.getElementById('space-bar-card');
+      if (card && !card.contains(ev.target)) closeSpaceBarCard();
+    });
+    document.addEventListener('scroll', closeSpaceBarCard, true); // 捕获阶段：任意容器滚动即关
+    // 甘特图渲染：横轴=时间、纵轴=优先级；已发布=紫色、待发布/已停用=灰色；点击色块弹悬浮信息卡（fix2：不再直接跳详情）
     function renderSpaceGantt() {
       const wrap = document.getElementById('space-gantt');
       const curEl = document.getElementById('space-chart-current');
       if (!wrap || !currentProduct) return;
+      closeSpaceBarCard(); // 重渲前清悬浮卡
       const keys = Object.keys(spaces);
       if (keys.length === 0) {
         wrap.innerHTML = '<div class="text-center py-16 text-xs text-slate-400">暂无售卖空间</div>';
@@ -2206,10 +2219,12 @@
           const isChamp = champSet.has(k);
           const bg = isPub ? 'background:linear-gradient(90deg,#8b5cf6,#7c3aed);' : 'background:#cbd5e1;';
           const ring = isChamp ? 'box-shadow:0 0 0 2px #4ade80;' : '';
-          return `<div title="${k} ${sp.name || ''}｜${planStatusMeta(sp.status).text}｜优先级 ${p}｜${sp.effStart} ~ ${sp.effEnd}${sp.effStatus ? '｜' + sp.effStatus : ''}"
-            onclick="openSpacePlanDetail('${k}')" ${isPub ? '' : 'aria-disabled="true"'}
+          const stTxt = planStatusMeta(sp.status).text;
+          // 第60轮-fix2：色块文字=空间名（短），完整信息在点击后的悬浮信息卡
+          return `<div title="${k} ${sp.name || ''}｜${stTxt}｜优先级 ${p}｜${sp.effStart} ~ ${sp.effEnd}${sp.effStatus ? '｜' + sp.effStatus : ''}（点击查看卡片）"
+            onclick="showSpaceBarCard(event, '${k}')" ${isPub ? '' : 'aria-disabled="true"'}
             style="position:absolute;${bg}${ring}left:${s}%;width:${w}%;top:7px;height:26px;border-radius:6px;cursor:pointer;display:flex;align-items:center;padding:0 6px;overflow:hidden;">
-            <span style="font-size:10px;color:#fff;white-space:nowrap;opacity:.95;">${k} ${sp.name || ''}</span>
+            <span style="font-size:10px;color:#fff;white-space:nowrap;opacity:.95;">${sp.name || k}</span>
             ${isChamp ? '<span style="margin-left:auto;font-size:9px;color:#fff;background:rgba(74,222,128,.85);border-radius:4px;padding:0 3px;line-height:14px;">生效</span>' : ''}
           </div>`;
         }).join('');
@@ -2234,6 +2249,53 @@
           </div>
           <div style="height:20px;"></div>
         </div>`;
+    }
+    // 第60轮-fix2：甘特色块点击 → 悬浮信息卡（不直接跳详情页；卡内提供「查看详情」入口）
+    // 卡片浮于甘特图上方：定位跟随点击位置（容器相对定位钳制不越界）；点其它色块重开、点空白/再点本块/滚动即关闭
+    function showSpaceBarCard(ev, k) {
+      closeSpaceBarCard();
+      const sp = spaces[k];
+      if (!sp) return;
+      const host = document.getElementById('space-gantt');
+      const meta = planStatusMeta(sp.status);
+      const effSt = sp.effStatus
+        ? (sp.effStatus === '待生效' ? '<span class="badge bg-blue-50 text-blue-700">待生效</span>'
+          : sp.effStatus === '生效中' ? '<span class="badge bg-green-100 text-green-700">生效中</span>'
+          : '<span class="badge bg-slate-100 text-slate-500">已失效</span>')
+        : '-';
+      const fns = Object.keys(sp.fnDims || {});
+      const card = document.createElement('div');
+      card.id = 'space-bar-card';
+      card.style.cssText = 'position:absolute;z-index:30;width:280px;background:#fff;border:1px solid #e2e8f0;border-radius:10px;box-shadow:0 10px 30px rgba(15,23,42,.16);padding:14px;text-align:left;';
+      card.innerHTML = `
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+          <span style="font-size:11px;color:#94a3b8;">售卖空间</span>
+          <button type="button" onclick="closeSpaceBarCard()" style="border:none;background:none;cursor:pointer;color:#94a3b8;font-size:12px;line-height:1;padding:2px;">✕</button>
+        </div>
+        <p style="font-size:14px;font-weight:600;color:#0f172a;margin:0 0 2px;">${sp.name || '—'}</p>
+        <p style="font-size:11px;color:#64748b;margin:0 0 10px;"><span style="font-family:ui-monospace,monospace;">${k}</span> · 优先级 ${sp.priority ?? '—'} · <span class="badge ${meta.cls}">${meta.text}</span></p>
+        <div style="display:grid;grid-template-columns:auto 1fr;gap:4px 10px;font-size:11px;color:#334155;margin-bottom:10px;">
+          <span style="color:#94a3b8;">档期</span><span style="font-family:ui-monospace,monospace;">${sp.effStart} ~ ${sp.effEnd}</span>
+          <span style="color:#94a3b8;">时效状态</span><span>${effSt}</span>
+          <span style="color:#94a3b8;">Function</span><span>${fns.length ? fns.map(f => (f || '—') + '（' + ((sp.fnDims || {})[f] || []).length + ' 维度）').join('、') : '<span style="color:#94a3b8;">未配置（演示空间）</span>'}</span>
+          <span style="color:#94a3b8;">售卖单元</span><span>${(saleUnits || []).filter(u => u.spaceKey === k).length} 个</span>
+        </div>
+        <button type="button" onclick="openSpacePlanDetail('${k}')" style="width:100%;border:none;border-radius:7px;background:#7c3aed;color:#fff;font-size:12px;font-weight:500;padding:7px 0;cursor:pointer;">查看售卖空间详情</button>`;
+      host.appendChild(card);
+      // 定位：以点击坐标相对 host 放置；右/下越界回折
+      const rect = host.getBoundingClientRect();
+      const margin = 12;
+      let x = ev.clientX - rect.left + margin;
+      let y = ev.clientY - rect.top - 20;
+      if (x + 280 + margin > rect.width) x = Math.max(margin, rect.width - 280 - margin);
+      if (y + card.offsetHeight + margin > rect.height) y = Math.max(margin, rect.height - card.offsetHeight - margin);
+      card.style.left = x + 'px';
+      card.style.top = y + 'px';
+      ev.stopPropagation();
+    }
+    function closeSpaceBarCard() {
+      const c = document.getElementById('space-bar-card');
+      if (c) c.remove();
     }
     // ===== 售卖空间（第38轮）：创建弹窗/发布/停用/复制/详情 =====
     // 空间完全不可改（第38轮口径）：无「修改」操作；任何变更=复制出待发布新空间（旧空间原样归档，单元永不删除）

@@ -207,13 +207,13 @@ function bootConfirmSpy() {
   check('⑥ 预填 fn 勾选=源空间 fn', fnChecked.length === 1 && fnChecked[0] === '');
   const measChecked = Array.from(doc.querySelectorAll('.sp-measure-check:checked')).length;
   check('⑥ 预填维度度量勾选=源空间（std sp1：购买量区间 1 + 购买周期 3 = 4 度量）', measChecked === 4);
-  // 保存才落库
+  // 保存才落库（第60轮-fix2：std mock 已含 sp2~sp4 演示空间，副本落库为 sp5）
   window.eval(`confirmSpacePlan()`);
-  const sp2 = window.eval('spaces["sp2"]');
-  check('⑥ 保存落库 sp2 待发布', !!sp2 && sp2.status === 'pending_publish' && sp2.name === '标准·常驻售卖空间-副本');
-  check('⑥ 副本单元=源叉乘（3）', window.eval(`saleUnits.filter(u => u.spaceKey === 'sp2').length`) === 3);
+  const spCopy = window.eval('spaces["sp5"]');
+  check('⑥ 保存落库 sp5 待发布（副本编号顺延）', !!spCopy && spCopy.status === 'pending_publish' && spCopy.name === '标准·常驻售卖空间-副本');
+  check('⑥ 副本单元=源叉乘（3）', window.eval(`saleUnits.filter(u => u.spaceKey === 'sp5').length`) === 3);
   // 清理：删副本恢复 mock
-  window.eval(`delete spaces['sp2']; spaceSeq = 1; saleUnits = saleUnits.filter(u => u.spaceKey !== 'sp2'); renderSpaceTab()`);
+  window.eval(`delete spaces['sp5']; spaceSeq = 4; saleUnits = saleUnits.filter(u => u.spaceKey !== 'sp5'); renderSpaceTab()`);
   window.eval(`exitEdit(); backToList()`);
 }
 {

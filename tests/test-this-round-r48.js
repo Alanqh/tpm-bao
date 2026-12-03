@@ -66,9 +66,10 @@ function boot() {
 {
   const dom = boot(); const { window } = dom;
   const expects = { 'maas-product-vtpm-std': 3, 'maas-product-vtpm-pro': 4, 'maas-product-vtpm-pre': 3, 'maas-online-text-glm4': 5 };
+  const spaceCounts = { 'maas-product-vtpm-std': 4, 'maas-product-vtpm-pro': 1, 'maas-product-vtpm-pre': 1, 'maas-online-text-glm4': 1 }; // 第60轮-fix2：std 加 sp2~sp4 演示空间
   Object.keys(expects).forEach(code => {
     window.eval(`openDetailByCode('${code}')`);
-    check('③ 每商品仅 1 个空间（' + code + '）', window.eval(`Object.keys(spaces).length`) === 1);
+    check('③ 空间数=' + spaceCounts[code] + '（' + code + '）', window.eval(`Object.keys(spaces).length`) === spaceCounts[code]);
     check('③ 单元数=' + expects[code], window.eval(`saleUnits.length`) === expects[code]);
     const ok = window.eval(`(() => {
       const res = Object.keys(spaces).map(k => {

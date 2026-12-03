@@ -130,7 +130,7 @@ w.eval('timeFilter = null; renderSpaceTab()');
 // ===== 12. productDataOf 兼容（第38轮：spaces 字段） =====
 w.eval('backToList()');
 ok(w.eval('productDataOf("maas-product-vtpm-std").spaces !== undefined'), 'productDataOf 含 spaces 字段');
-ok(w.eval('Object.keys(productDataOf("maas-product-vtpm-std").spaces).length') === 1, 'vtpm std 含常驻空间 1 个');
+ok(w.eval('Object.keys(productDataOf("maas-product-vtpm-std").spaces).length') === 4, 'vtpm std 含 4 空间（第60轮-fix2：sp1 常驻 + sp2~sp4 甘特图演示）');
 
 console.log('结果: ' + step + ' 通过, ' + fail + ' 失败');
 process.exit(fail ? 1 : 0);

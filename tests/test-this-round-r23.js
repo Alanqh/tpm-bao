@@ -55,16 +55,16 @@ d.getElementById('sp-priority').value = '200';
 d.getElementById('sp-eff-start').value = '2026-11-01T00:00:00';
 d.getElementById('sp-eff-end').value = '2027-11-01T00:00:00';
 w.eval('confirmSpacePlan()');
-ok(w.eval('spaceSeq') === 2, 'sp2 创建成功（保存即落地空间）');
-ok(w.eval('spaces["sp2"].fnDims[""].length') === 1, 'sp2 单维度');
-ok(w.eval('saleUnits.filter(u => u.spaceKey === "sp2" && u.measure === "1～100").length') === 1, 'sp2 含 1～100 单元');
-ok(w.eval('saleUnits.filter(u => u.spaceKey === "sp2").length') === 1, 'sp2 纯叉乘 1 组合（1～100，无空组合）');
-ok(w.eval('currentSpaceOfFn("")') === 'sp1', 'sp2 待发布 → 不接管，仍 sp1');
-// 发布后接管：priority 200 > 常驻 100 → sp2 生效
-w.eval('publishSpacePlan("sp2")');
-ok(w.eval('currentSpaceOfFn("")') === 'sp2', '发布后 priority 200>100 → sp2 接管');
+ok(w.eval('spaceSeq') === 5, 'sp5 创建成功（保存即落地空间；第60轮-fix2：std mock 已含 sp1~sp4 演示空间，新建从 sp5 起）');
+ok(w.eval('spaces["sp5"].fnDims[""].length') === 1, 'sp5 单维度');
+ok(w.eval('saleUnits.filter(u => u.spaceKey === "sp5" && u.measure === "1～100").length') === 1, 'sp5 含 1～100 单元');
+ok(w.eval('saleUnits.filter(u => u.spaceKey === "sp5").length') === 1, 'sp5 纯叉乘 1 组合（1～100，无空组合）');
+ok(w.eval('currentSpaceOfFn("")') === 'sp1', 'sp5 待发布 → 不接管，仍 sp1');
+// 发布后接管：priority 200 > 常驻 100 → sp5 生效
+w.eval('publishSpacePlan("sp5")');
+ok(w.eval('currentSpaceOfFn("")') === 'sp5', '发布后 priority 200>100 → sp5 接管；演示空间无 fn 不参与仲裁');
 let rows3 = Array.from(d.querySelectorAll('#space-tbody tr'));
-ok(rows3.length === 2 && rows3[0].cells[0].textContent.trim() === 'sp2', '列表显示 sp2（排序在前：同 published，priority 200 > 100）');
+ok(rows3.length === 2 && rows3[0].cells[0].textContent.trim() === 'sp5', '列表 2 行（第60轮-fix2：演示空间 sp2~sp4 无 fn 不入列表，仅 sp1+新建 sp5）');
 // 9. 重复维度集合不再拦截（总是新建 sp3）；第48轮：勾1～100+30天 → 1×1=1 组合（纯叉乘）
 w.eval('openSpacePlanModal()');
 const box9 = d.querySelector('.sp-fn-check[data-fn=""]');
@@ -76,8 +76,8 @@ d.getElementById('sp-eff-end').value = '2027-11-01T00:00:00';
 d.querySelector('.sp-measure-check[data-dim="购买量区间"][value="1～100"]').checked = true;
 d.querySelector('.sp-measure-check[data-dim="购买周期"][value="30天"]').checked = true;
 w.eval('confirmSpacePlan()');
-ok(w.eval('spaceSeq') === 3 && w.eval('spaces["sp3"].fnDims[""].length') === 2, '维度集合与 sp1 相同 → 不拦截，新建 sp3（总是新建）');
-ok(w.eval('saleUnits.filter(u => u.spaceKey === "sp3").length') === 1, 'sp3 纯叉乘 1 组合（1～100×30天，无空组合）');
+ok(w.eval('spaceSeq') === 6 && w.eval('spaces["sp6"].fnDims[""].length') === 2, '维度集合与 sp1 相同 → 不拦截，新建 sp6（总是新建；第60轮-fix2 编号顺延）');
+ok(w.eval('saleUnits.filter(u => u.spaceKey === "sp6").length') === 1, 'sp6 纯叉乘 1 组合（1～100×30天，无空组合）');
 w.eval('closeSpacePlanPage()');
 // 10. SU 弹窗已删（第37轮）
 ok(!d.getElementById('modal-su-confirm'), 'SU 弹窗已删');
