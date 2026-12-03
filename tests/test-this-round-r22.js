@@ -102,8 +102,10 @@ ok(w.eval('saleUnits.filter(u => u.spaceKey === "sp5").length') === 2, 'sp5 每 
 w.eval('exitEdit(); backToList()');
 w.eval('openDetailByCode("maas-product-vtpm-std")');
 const vRows = Array.from(d.querySelectorAll('#space-tbody tr'));
-ok(vRows.length === 1, 'vtpm 单行（sp1 常驻空间）');
-ok(vRows[0].cells[7].textContent.includes('—'), 'Function 列显示 —（第60轮：8 空间级列后 fn=cells[7]）');
+ok(vRows.length === 4, 'vtpm 4 行（第60轮-fix3：sp1 常驻 + sp2~sp4 演示空间入列表保持与甘特图一致）');
+const vSp1 = vRows.find(r => r.cells[0].textContent.trim() === 'sp1');
+ok(vSp1 && vSp1.cells[6].textContent.includes('—'), 'Function 列显示 — 无 function；第60轮-fix3 删时效列 fn=cells[6]）');
+ok(vRows.filter(r => r.cells[6].textContent.trim() === '未配置').length === 3, 'sp2~sp4 Function 列=未配置（fix3：空 fnDims 空间入列表）');
 ok(w.eval('currentSpaceOfFn("")') === 'sp1', 'vtpm 当前 sp1');
 // 12. snapshot 链路（第38轮）：glm4 新建空间后返回列表再进入，spaces/spaceSeq 恢复
 w.eval('openDetailByCode("maas-online-text-glm4")');

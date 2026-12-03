@@ -12,24 +12,29 @@ function boot() {
   dom.window.alert = () => {}; dom.window.confirm = () => true;
   return dom;
 }
+// fix3：当前应用空间改由甘特图内「当前应用」泳道展示——取泳道行文本
+function curSwimTxt(doc) {
+  const swim = Array.from(doc.querySelectorAll('#space-gantt div')).find(x => (x.getAttribute('style') || '').includes('background:#f0fdf4'));
+  return swim ? swim.textContent : '';
+}
 
 // ===== ① 时效状态列：空间列表（9 列） =====
 {
   const dom = boot(); const w = dom.window; const d = w.document;
   w.eval('openDetailByCode("maas-online-text-glm4")');
   const ths = Array.from(d.querySelectorAll('#inner-tab-space thead th')).map(t => t.textContent.trim());
-  check('① 空间表头 9 列含时效状态（生效/失效时间之后、优先级之前）',
-    ths.length === 9 && ths[5] === '时效状态' && ths[3] === '生效时间' && ths[4] === '失效时间' && ths[6] === '优先级');
+  check('① 空间表头 8 列（fix3：时效状态并入状态列，无独立列）',
+    ths.length === 8 && ths[3] === '生效时间' && ths[4] === '失效时间' && ths[5] === '优先级' && !ths.includes('时效状态'));
   const row = Array.from(d.querySelectorAll('#space-tbody tr'))[0];
-  check('① glm4 sp1（已发布+返回 effStatus）时效状态=生效中', row.cells[5].textContent.trim() === '生效中');
-  // pre：mock 无 effStatus（后端未返回） → -
+  check('① glm4 sp1（已发布+返回 effStatus）状态列并排时效=生效中', row.cells[1].textContent.includes('已发布') && row.cells[1].textContent.includes('生效中'));
+  // pre：mock 无 effStatus（后端未返回） → 状态列下显示 -
   w.eval('backToList(); openDetailByCode("maas-product-vtpm-pre")');
   const preRow = Array.from(d.querySelectorAll('#space-tbody tr'))[0];
-  check('① pre 空间（后端未返回 effStatus）时效状态显示 -', preRow.cells[5].textContent.trim() === '-');
+  check('① pre 空间（后端未返回 effStatus）状态列显示 -（无时效徽标）', preRow.cells[1].textContent.includes('-') && !preRow.cells[1].textContent.includes('生效中'));
   // 停用后时效状态清空（delete effStatus）
   w.eval('startEdit(); stopSpacePlan("sp1")');
   const stRow = Array.from(d.querySelectorAll('#space-tbody tr'))[0];
-  check('① 停用后空间时效状态= -（后端不再返回）', stRow.cells[5].textContent.trim() === '-');
+  check('① 停用后空间状态列=已停用且无时效徽标', stRow.cells[1].textContent.includes('已停用') && !stRow.cells[1].textContent.includes('生效中'));
   // 发布待发布空间 → effStatus 按当前时刻本地推导
   w.eval('spaces["sp1"].status = "pending_publish"; publishSpacePlan("sp1")');
   check('① 重新发布后 effStatus 推导=生效中（档期内）', w.eval('spaces["sp1"].effStatus') === '生效中');
@@ -92,8 +97,9 @@ function boot() {
   const gantt = d.getElementById('space-gantt');
   const bars = Array.from(gantt.querySelectorAll('div[onclick]'));
   check('② 甘特图渲染色块（sp1）', bars.length >= 1 && bars.some(b => b.getAttribute('onclick').includes('sp1')));
-  // 顶部当前应用空间
-  const curTxt = d.getElementById('space-chart-current').textContent;
+  // 顶部当前应用空间（fix3：改由甘特图内的「当前应用」泳道展示）
+  const swimlane = Array.from(d.querySelectorAll('#space-gantt div')).find(x => (x.getAttribute('style') || '').includes('#f0fdf4'));
+  const curTxt = swimlane ? swimlane.textContent : '';
   check('② 顶部显示当前应用售卖空间（sp1）', curTxt.includes('sp1') && curTxt.includes('GLM4·常规售卖空间'));
   // 已发布=紫色渐变
   check('② 已发布空间=紫色块（#7c3aed 渐变）', bars.some(b => (b.getAttribute('style') || '').includes('#7c3aed')));
@@ -144,7 +150,7 @@ function boot() {
   const rowDivs = Array.from(d.getElementById('space-gantt').querySelectorAll('div[style*="height:44px"]'));
   check('② 优先级不同分行显示（100 与 0 两行）', rowDivs.length === 2);
   // 顶部应用空间仍是 sp1（sp2 未发布不参与仲裁）
-  check('② 未发布空间不影响当前应用（仍仅 sp1）', d.getElementById('space-chart-current').textContent.includes('sp1') && !d.getElementById('space-chart-current').textContent.includes('sp2'));
+  check('② 未发布空间不影响当前应用（仍仅 sp1）', curSwimTxt(d).includes('sp1') && !curSwimTxt(d).includes('sp2'));
   w.eval('exitEdit(); backToList()');
 }
 // 甘特图时间线：now 线存在 + 富示例（std 4 空间三状态）
@@ -155,9 +161,10 @@ function boot() {
   check('② 甘特图含当前时刻线（红色 now 线）', htmlStr.includes('#f43f5e') && htmlStr.includes('当前'));
   check('② 甘特图含月份刻度（YYYY-MM）', /20\d{2}-\d{2}/.test(htmlStr));
   check('② 优先级行标签渲染（100）', htmlStr.includes('100'));
-  // 第60轮-fix2：富示例——std sp1~sp4
-  const bars = Array.from(d.querySelectorAll('#space-gantt div[onclick]'));
-  check('② 富示例：4 个色块（sp1 常驻/sp2 已停用/sp3 待发布/sp4 待生效）', bars.length === 4);
+  // 第60轮-fix2：富示例——std sp1~sp4（fix3：泳道绿块也带 onclick，主体色块=非绿背景）
+  const allClickable = Array.from(d.querySelectorAll('#space-gantt div[onclick]'));
+  const bars = allClickable.filter(b => !(b.getAttribute('style') || '').includes('#22c55e')); // 排除顶部泳道绿块
+  check('② 富示例：4 个主体色块（sp1/sp2/sp3/sp4）+ 1 个泳道绿块', bars.length === 4 && allClickable.length === 5);
   const rowDivs = Array.from(d.querySelectorAll('#space-gantt div[style*="height:44px"]'));
   check('② 富示例：4 条优先级行（300/150/100/60）', rowDivs.length === 4);
   const sp2bars = bars.filter(b => b.getAttribute('onclick').includes('sp2'));
@@ -168,7 +175,15 @@ function boot() {
   check('② 富示例：sp4 已发布待生效=紫色块（无绿环）', sp4.length === 1 && (sp4[0].getAttribute('style') || '').includes('#7c3aed') && !(sp4[0].getAttribute('style') || '').includes('#4ade80'));
   const sp1 = bars.filter(b => b.getAttribute('onclick').includes('sp1'));
   check('② 富示例：sp1 当前生效=紫块+绿环（演示空间不抢仲裁）', sp1.length === 1 && (sp1[0].getAttribute('style') || '').includes('#4ade80'));
-  check('② 富示例：当前应用空间仍仅 sp1（sp2~sp4 无 fn 不参与仲裁）', d.getElementById('space-chart-current').textContent.includes('sp1') && !d.getElementById('space-chart-current').textContent.includes('sp2') && !d.getElementById('space-chart-current').textContent.includes('sp4'));
+  // fix3：顶部「当前应用」泳道——绿块定位生效空间 sp1、excludes 演示空间
+  check('② 富示例：当前应用泳道含 sp1（fix3 定位生效空间）', curSwimTxt(d).includes('sp1'));
+  check('② 富示例：当前应用空间仍仅 sp1（sp2~sp4 无 fn 不参与仲裁）', curSwimTxt(d).includes('sp1') && !curSwimTxt(d).includes('sp2') && !curSwimTxt(d).includes('sp4'));
+  // 泳道绿块本身可点击弹信息卡
+  const swimBar = allClickable.find(b => (b.getAttribute('style') || '').includes('#22c55e'));
+  swimBar.dispatchEvent(new w.Event('click'));
+  const swimCard = d.getElementById('space-bar-card');
+  check('② 泳道绿块可点击弹信息卡', !!swimCard && swimCard.textContent.includes('标准·常驻售卖空间'));
+  w.eval('closeSpaceBarCard()');
   // 点击演示空间色块 → 信息卡显示「未配置」
   sp2bars[0].dispatchEvent(new w.Event('click'));
   const demoCard = d.getElementById('space-bar-card');

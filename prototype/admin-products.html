@@ -350,7 +350,6 @@
                   <th class="text-left px-3 py-2 font-medium">空间名称</th>
                   <th class="text-left px-3 py-2 font-medium">生效时间</th>
                   <th class="text-left px-3 py-2 font-medium">失效时间</th>
-                  <th class="text-left px-3 py-2 font-medium">时效状态</th>
                   <th class="text-right px-3 py-2 font-medium">优先级</th>
                   <th class="text-left px-3 py-2 font-medium">Function</th>
                   <th class="text-left px-3 py-2 font-medium">维度组合</th>
@@ -359,12 +358,10 @@
               <tbody id="space-tbody" class="divide-y divide-slate-100"></tbody>
             </table>
             </div>
-            <!-- 第60轮：甘特图视图（横轴=时间、纵轴=优先级；待发布/已停用灰色；点击色块打开空间详情） -->
+            <!-- 第60轮：甘特图视图（fix3：顶部当前应用泳道定位生效空间；横轴时间；纵轴优先级；点击色块弹信息卡） -->
             <div id="space-chart-view" class="hidden">
               <div class="flex flex-wrap items-center gap-2 mb-3 text-xs">
-                <span class="text-slate-500"><i class="fa-regular fa-circle-check mr-1"></i>当前应用售卖空间：</span>
-                <span id="space-chart-current" class="font-medium">—</span>
-                <span class="text-slate-400 ml-3">横轴=时间 · 纵轴=优先级 · <span class="inline-block w-3 h-3 rounded bg-violet-500 align-[-2px]"></span> 已发布 · <span class="inline-block w-3 h-3 rounded bg-slate-300 align-[-2px]"></span> 未发布或已停用</span>
+                <span class="text-slate-500">横轴=时间 · 纵轴=优先级 · 顶部泳道=当前应用 · <span class="inline-block w-3 h-3 rounded bg-violet-500 align-[-2px]"></span> 已发布 · <span class="inline-block w-3 h-3 rounded bg-slate-300 align-[-2px]"></span> 未发布或已停用</span>
               </div>
               <div class="overflow-x-auto">
                 <div id="space-gantt" class="min-w-[900px]"></div>
@@ -2052,10 +2049,16 @@
       const tbody = document.getElementById('space-tbody');
       if (!tbody) return;
       // 展开行：每个空间按其 fnDims 的 fn 展开（一空间多 fn 多行；键序=创建时勾选 fn 的顺序）
+      // 第60轮-fix3：与甘特图数据一致性——fnDims 为空（未配置 fn）的空间也入列表，占一行 fn=「未配置」
       const rows = [];
       Object.keys(spaces).forEach(k => {
         const sp = spaces[k];
-        Object.keys(sp.fnDims || {}).forEach(f => {
+        const fns = Object.keys(sp.fnDims || {});
+        if (fns.length === 0) {
+          rows.push({ k, f: '__none__', sp, unitCnt: 0 });
+          return;
+        }
+        fns.forEach(f => {
           const unitCnt = (saleUnits || []).filter(u => u.spaceKey === k && (fnOfUnit(u) || '') === f).length;
           rows.push({ k, f, sp, unitCnt });
         });
@@ -2104,23 +2107,25 @@
             }).join('')
           : '--';
         // 空间级列（首行渲染，rowspan 合并）；第60轮：时效状态列（后端 effStatus；未返回显示 -）
+        // 第60轮-fix3：状态列与时效状态并排展示（状态徽标下紧跟时效徽标，与甘特图信息卡口径一致）
         const effSt = sp.effStatus;
         const effStMeta = effSt === '待生效' ? '<span class="badge bg-blue-50 text-blue-700">待生效</span>'
           : effSt === '生效中' ? '<span class="badge bg-green-100 text-green-700">生效中</span>'
-          : effSt === '已失效' ? '<span class="badge bg-slate-100 text-slate-500">已失效</span>' : '-';
+          : effSt === '已失效' ? '<span class="badge bg-slate-100 text-slate-500">已失效</span>' : '';
+        const stCellHtml = `<span class="badge ${meta.cls}">${meta.text}</span>${effStMeta ? '<div class="mt-0.5">' + effStMeta + '</div>' : '<div class="text-[10px] text-slate-300 mt-0.5">-</div>'}`;
+        const isFnNone = f === '__none__';
         const spaceCells = showSpace ? `
           <td rowspan="${spanCnt}" class="px-3 py-2 font-mono text-xs text-slate-600">${k}</td>
-          <td rowspan="${spanCnt}" class="px-3 py-2"><span class="badge ${meta.cls}">${meta.text}</span></td>
+          <td rowspan="${spanCnt}" class="px-3 py-2">${stCellHtml}</td>
           <td rowspan="${spanCnt}" class="px-3 py-2 text-xs"><button type="button" onclick="openSpacePlanDetail('${k}')" class="text-violet-600 hover:underline font-medium">${sp.name || '—'}<i class="fa-solid fa-arrow-up-right-from-square ml-1 text-[10px]"></i></button></td>
           <td rowspan="${spanCnt}" class="px-3 py-2"><span class="font-mono text-xs whitespace-nowrap">${sp.effStart}</span><div class="text-[10px] mt-0.5">${isEff ? '<span class="text-green-600">生效期内</span>' : '<span class="text-slate-400">生效期外</span>'}</div></td>
           <td rowspan="${spanCnt}" class="px-3 py-2"><span class="font-mono text-xs whitespace-nowrap">${sp.effEnd}</span></td>
-          <td rowspan="${spanCnt}" class="px-3 py-2">${effStMeta}</td>
           <td rowspan="${spanCnt}" class="px-3 py-2 text-right text-xs">${sp.priority ?? '—'}</td>` : '';
         return `
         <tr class="hover:bg-slate-50">
           ${spaceCells}
-          <td class="px-3 py-2 text-xs font-medium">${f || '—'}</td>
-          <td class="px-3 py-2">${comboHtml}</td>
+          <td class="px-3 py-2 text-xs font-medium">${isFnNone ? '<span class="text-slate-400">未配置</span>' : (f || '—')}</td>
+          <td class="px-3 py-2">${isFnNone ? '<span class="text-[11px] text-slate-400">未配置 fn（不参与仲裁）</span>' : comboHtml}</td>
         </tr>`;
       }).join('');
     }
@@ -2161,24 +2166,18 @@
     // 甘特图渲染：横轴=时间、纵轴=优先级；已发布=紫色、待发布/已停用=灰色；点击色块弹悬浮信息卡（fix2：不再直接跳详情）
     function renderSpaceGantt() {
       const wrap = document.getElementById('space-gantt');
-      const curEl = document.getElementById('space-chart-current');
       if (!wrap || !currentProduct) return;
       closeSpaceBarCard(); // 重渲前清悬浮卡
       const keys = Object.keys(spaces);
       if (keys.length === 0) {
         wrap.innerHTML = '<div class="text-center py-16 text-xs text-slate-400">暂无售卖空间</div>';
-        curEl.textContent = '—';
         return;
       }
-      // 顶部：当前应用售卖空间——当前时刻生效（时间仲裁后）的空间集合（可能为空）
+      // 当前应用售卖空间：当前时刻生效（时间仲裁后）的空间集合（可能为空）——fix3 起由顶部泳道行展示
       const nowStr = new Date().toISOString().slice(0, 19).replace('T', ' ');
-      const activeKeys = keys.filter(k => spaces[k].status === 'published' && spaces[k].effStart <= nowStr && nowStr <= spaces[k].effEnd);
       // 同档期竞争时按仲裁（优先级降序→seq 降序）取每个 fn 的冠军
       const champSet = new Set();
       Object.keys(spaces).forEach(k => { (Object.keys(spaces[k].fnDims || {})).forEach(f => { const ck = effectiveSpaceAt(f, nowStr).key; if (ck) champSet.add(ck); }); });
-      curEl.innerHTML = champSet.size > 0
-        ? Array.from(champSet).sort().map(k => `<span class="badge bg-green-100 text-green-700 ml-1">${k}（${(spaces[k] || {}).name || '—'}）</span>`).join('')
-        : '<span class="text-slate-400">无（当前时刻无生效中的售卖空间）</span>';
       // 时间轴范围：全部空间档期 min/max，至少留边距
       const t0 = keys.reduce((m, k) => (spaces[k].effStart < m ? spaces[k].effStart : m), '9999');
       const t1Raw = keys.reduce((m, k) => (spaces[k].effEnd > m ? spaces[k].effEnd : m), '0000');
@@ -2236,18 +2235,35 @@
       const nowPct = pct(Date.now());
       const nowLine = `<div style="position:absolute;left:${nowPct}%;top:0;bottom:0;border-left:2px solid #f43f5e;z-index:5;"></div>
         <div style="position:absolute;left:${nowPct}%;top:-4px;transform:translateX(-50%);font-size:9px;color:#f43f5e;background:#fff1f2;padding:0 3px;border-radius:3px;">当前</div>`;
-      // 组装：左侧优先级标签列（padding-left 让位）+ 顶部时间轴（带日期标签）+ 主体区（网格竖线+色块+now 线）
+      // 第60轮-fix3：顶部「当前应用」泳道行——把仲裁胜出的生效空间定位到泳道（绿块），直观看到当前到底应用了哪个空间
+      const champKeys = Array.from(champSet).sort();
+      const activeRowHtml = `<div style="position:relative;height:40px;background:#f0fdf4;border:1px dashed #bbf7d0;border-radius:8px;margin-bottom:10px;">
+        <div style="position:absolute;left:0;top:50%;transform:translateY(-50%);width:100px;text-align:right;margin-left:-110px;font-size:11px;color:#15803d;font-weight:600;">当前应用</div>
+        ${champKeys.length ? champKeys.map(k => {
+          const sp = spaces[k];
+          const s = pct(toMs(sp.effStart)), e = pct(toMs(sp.effEnd));
+          const w = Math.max(e - s, 0.8);
+          return `<div title="${k} ${sp.name || ''}｜已发布·生效中｜当前时刻仲裁胜出" onclick="showSpaceBarCard(event, '${k}')"
+            style="position:absolute;left:${s}%;width:${w}%;top:7px;height:26px;border-radius:6px;cursor:pointer;background:linear-gradient(90deg,#4ade80,#22c55e);box-shadow:0 0 0 2px #f0fdf4, 0 1px 4px rgba(34,197,94,.4);display:flex;align-items:center;padding:0 6px;overflow:hidden;">
+            <span style="font-size:10px;color:#fff;font-weight:600;white-space:nowrap;">${k} ${sp.name || ''}</span>
+          </div>`;
+        }).join('') : '<div style="position:absolute;left:0;top:50%;transform:translateY(-50%);padding-left:6px;font-size:11px;color:#86efac;">—（无生效空间）</div>'}
+      </div>`;
+      // 底部时间轴（fix3：从顶部移到底部，更符合甘特图惯例）
+      const axisRow = `<div style="position:relative;height:30px;margin-top:2px;">${gridHtml.replace(/top:100%/g, 'top:2px')}</div>`;
+      // 组装（fix3）：左侧标签列 + 当前应用泳道 + 主体区（色块+网格+now 线）+ 底部时间轴
       wrap.innerHTML = `
         <div style="padding-left:110px;position:relative;">
-          <div style="position:relative;height:34px;">${gridHtml.replace(/top:100%/g, 'top:28px')}</div>
+          ${activeRowHtml}
           <div style="position:relative;border-top:1px solid #e2e8f0;">
             <div style="position:relative;">
-              ${gridLinesHtml}
               ${barsHtml}
+              ${gridLinesHtml}
               ${nowLine}
             </div>
           </div>
-          <div style="height:20px;"></div>
+          ${axisRow}
+          <div style="height:8px;"></div>
         </div>`;
     }
     // 第60轮-fix2：甘特色块点击 → 悬浮信息卡（不直接跳详情页；卡内提供「查看详情」入口）
@@ -2273,10 +2289,9 @@
           <button type="button" onclick="closeSpaceBarCard()" style="border:none;background:none;cursor:pointer;color:#94a3b8;font-size:12px;line-height:1;padding:2px;">✕</button>
         </div>
         <p style="font-size:14px;font-weight:600;color:#0f172a;margin:0 0 2px;">${sp.name || '—'}</p>
-        <p style="font-size:11px;color:#64748b;margin:0 0 10px;"><span style="font-family:ui-monospace,monospace;">${k}</span> · 优先级 ${sp.priority ?? '—'} · <span class="badge ${meta.cls}">${meta.text}</span></p>
+        <p style="font-size:11px;color:#64748b;margin:0 0 10px;"><span style="font-family:ui-monospace,monospace;">${k}</span> · 优先级 ${sp.priority ?? '—'} · <span class="badge ${meta.cls}">${meta.text}</span>${effSt ? ' <span style="font-size:10px;color:#64748b;">·</span> ' + effSt : ''}</p>
         <div style="display:grid;grid-template-columns:auto 1fr;gap:4px 10px;font-size:11px;color:#334155;margin-bottom:10px;">
           <span style="color:#94a3b8;">档期</span><span style="font-family:ui-monospace,monospace;">${sp.effStart} ~ ${sp.effEnd}</span>
-          <span style="color:#94a3b8;">时效状态</span><span>${effSt}</span>
           <span style="color:#94a3b8;">Function</span><span>${fns.length ? fns.map(f => (f || '—') + '（' + ((sp.fnDims || {})[f] || []).length + ' 维度）').join('、') : '<span style="color:#94a3b8;">未配置（演示空间）</span>'}</span>
           <span style="color:#94a3b8;">售卖单元</span><span>${(saleUnits || []).filter(u => u.spaceKey === k).length} 个</span>
         </div>

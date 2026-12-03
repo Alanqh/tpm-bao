@@ -29,8 +29,8 @@ ok(txt.includes('GLM4·常规售卖空间'), '常规空间条目');
 ok(txt.includes('已发布'), '状态徽标');
 ok(txt.includes('input'), 'Function 列=input');
 const firstHead = rows[0];
-ok(firstHead.cells.length === 9, '空间行 9 列（第60轮：+时效状态；7 空间级列+fn+维度组合）');
-ok(firstHead.cells[7].textContent.trim() === '—', 'Function 列=—（第58/59轮空 fn 首行；第60轮 fn=cells[7]）');
+ok(firstHead.cells.length === 8, '空间行 8 列（第60轮-fix3：删时效独立列；6 空间级列+fn+维度组合）');
+ok(firstHead.cells[6].textContent.trim() === '—', 'Function 列=—（第58/59轮空 fn 首行；第60轮-fix3 fn=cells[6]）');
 
 // ===== 3. 排序与 rowspan（第40轮：状态→优先级降序→创建时间逆序；第59轮：空 fn 首位+其余键序）=====
 ok(rows[0].cells[0].textContent.trim() === 'sp1' && rows[0].cells[0].rowSpan === 4, 'sp1 空间列 rowspan=4');
@@ -83,7 +83,7 @@ const sp3First = rows.find(r => r.cells.length >= 6 && r.cells[0] && r.cells[0].
 const sp3Idx = rows.indexOf(sp3First);
 ok(!!sp3First && rows[sp3Idx+1] && rows[sp3Idx+2] && rows[sp3Idx+3] && rows[sp3Idx+1].cells.length === 2 && rows[sp3Idx+2].cells.length === 2 && rows[sp3Idx+3].cells.length === 2,
   'sp2 四 fn 行（首行 8 列带空间级列，三续行仅 fn/维度组合 2 列）');
-ok(sp3First.cells[0].rowSpan === 4 && sp3First.cells[7].textContent.trim() === '—', 'sp2 空间列 rowspan=4（首行 fn=—，第58/60轮 fn=cells[7]）');
+ok(sp3First.cells[0].rowSpan === 4 && sp3First.cells[6].textContent.trim() === '—', 'sp2 空间列 rowspan=4（首行 fn=—，第58/60轮-fix3 fn=cells[6]）');
 ok(w.eval('saleUnits.filter(u => u.spaceKey === "sp2").length') === 4, 'sp2 空 fn 1 + 每 fn 1 组合（纯叉乘）×3 fn 共 4 单元（第48/59轮）');
 
 // ===== 8. vtpm 商品：常驻空间单行=====
