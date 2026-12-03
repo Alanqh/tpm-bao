@@ -67,7 +67,7 @@ const rowsOf = (doc, id) => Array.from(doc.querySelectorAll('#' + id + '-tbody t
   // 空间列表：表头 9 列 + 拆列
   window.eval(`openDetailByCode('maas-product-vtpm-std'); switchInnerTab('space')`);
   const spHead = Array.from(doc.querySelector('#space-tbody').closest('table').querySelectorAll('thead th')).map(t => t.textContent.trim());
-  check('③ 空间列表表头 8 列（第60轮-fix3：时效状态并入状态列；code/状态/名称/生效时间/失效时间/优先级/Function/维度组合）', spHead.length === 8 && spHead[3] === '生效时间' && spHead[4] === '失效时间' && spHead[5] === '优先级');
+  check('③ 空间列表表头 9 列（fix4：时效状态恢复独立列；code/状态/名称/生效时间/失效时间/时效状态/优先级/Function/维度组合）', spHead.length === 9 && spHead[3] === '生效时间' && spHead[4] === '失效时间' && spHead[5] === '时效状态' && spHead[6] === '优先级');
   const spRow = Array.from(doc.querySelectorAll('#space-tbody tr')).find(r => r.querySelector('td') && !r.querySelector('td[colspan]') && r.textContent.includes('sp1'));
   const spRowTxt = spRow.textContent;
   check('③ 空间行分别展示 effStart/effEnd（std sp1=2026-10-01/2027-11-01）', spRowTxt.includes('2026-10-01 00:00:00') && spRowTxt.includes('2027-11-01 00:00:00'));

@@ -350,6 +350,7 @@
                   <th class="text-left px-3 py-2 font-medium">空间名称</th>
                   <th class="text-left px-3 py-2 font-medium">生效时间</th>
                   <th class="text-left px-3 py-2 font-medium">失效时间</th>
+                  <th class="text-left px-3 py-2 font-medium">时效状态</th>
                   <th class="text-right px-3 py-2 font-medium">优先级</th>
                   <th class="text-left px-3 py-2 font-medium">Function</th>
                   <th class="text-left px-3 py-2 font-medium">维度组合</th>
@@ -2106,20 +2107,20 @@
               return `<div class="text-xs"><span class="text-slate-500">${d}:</span><span class="text-slate-800 font-medium ml-1">${ms.length ? ms.join('、') : '—'}</span></div>`;
             }).join('')
           : '--';
-        // 空间级列（首行渲染，rowspan 合并）；第60轮：时效状态列（后端 effStatus；未返回显示 -）
-        // 第60轮-fix3：状态列与时效状态并排展示（状态徽标下紧跟时效徽标，与甘特图信息卡口径一致）
+        // 空间级列（首行渲染，rowspan 合并）；第60轮：时效状态独立列（后端 effStatus；未返回显示 -）
+        // fix4：应用户要求——时效状态不与状态列合并，恢复独立列（列序与计划 Tab 对齐：失效时间后）
         const effSt = sp.effStatus;
         const effStMeta = effSt === '待生效' ? '<span class="badge bg-blue-50 text-blue-700">待生效</span>'
           : effSt === '生效中' ? '<span class="badge bg-green-100 text-green-700">生效中</span>'
-          : effSt === '已失效' ? '<span class="badge bg-slate-100 text-slate-500">已失效</span>' : '';
-        const stCellHtml = `<span class="badge ${meta.cls}">${meta.text}</span>${effStMeta ? '<div class="mt-0.5">' + effStMeta + '</div>' : '<div class="text-[10px] text-slate-300 mt-0.5">-</div>'}`;
+          : effSt === '已失效' ? '<span class="badge bg-slate-100 text-slate-500">已失效</span>' : '<span class="text-slate-300">-</span>';
         const isFnNone = f === '__none__';
         const spaceCells = showSpace ? `
           <td rowspan="${spanCnt}" class="px-3 py-2 font-mono text-xs text-slate-600">${k}</td>
-          <td rowspan="${spanCnt}" class="px-3 py-2">${stCellHtml}</td>
+          <td rowspan="${spanCnt}" class="px-3 py-2"><span class="badge ${meta.cls}">${meta.text}</span></td>
           <td rowspan="${spanCnt}" class="px-3 py-2 text-xs"><button type="button" onclick="openSpacePlanDetail('${k}')" class="text-violet-600 hover:underline font-medium">${sp.name || '—'}<i class="fa-solid fa-arrow-up-right-from-square ml-1 text-[10px]"></i></button></td>
           <td rowspan="${spanCnt}" class="px-3 py-2"><span class="font-mono text-xs whitespace-nowrap">${sp.effStart}</span><div class="text-[10px] mt-0.5">${isEff ? '<span class="text-green-600">生效期内</span>' : '<span class="text-slate-400">生效期外</span>'}</div></td>
           <td rowspan="${spanCnt}" class="px-3 py-2"><span class="font-mono text-xs whitespace-nowrap">${sp.effEnd}</span></td>
+          <td rowspan="${spanCnt}" class="px-3 py-2">${effStMeta}</td>
           <td rowspan="${spanCnt}" class="px-3 py-2 text-right text-xs">${sp.priority ?? '—'}</td>` : '';
         return `
         <tr class="hover:bg-slate-50">
@@ -2289,8 +2290,9 @@
           <button type="button" onclick="closeSpaceBarCard()" style="border:none;background:none;cursor:pointer;color:#94a3b8;font-size:12px;line-height:1;padding:2px;">✕</button>
         </div>
         <p style="font-size:14px;font-weight:600;color:#0f172a;margin:0 0 2px;">${sp.name || '—'}</p>
-        <p style="font-size:11px;color:#64748b;margin:0 0 10px;"><span style="font-family:ui-monospace,monospace;">${k}</span> · 优先级 ${sp.priority ?? '—'} · <span class="badge ${meta.cls}">${meta.text}</span>${effSt ? ' <span style="font-size:10px;color:#64748b;">·</span> ' + effSt : ''}</p>
+        <p style="font-size:11px;color:#64748b;margin:0 0 10px;"><span style="font-family:ui-monospace,monospace;">${k}</span> · 优先级 ${sp.priority ?? '—'} · <span class="badge ${meta.cls}">${meta.text}</span></p>
         <div style="display:grid;grid-template-columns:auto 1fr;gap:4px 10px;font-size:11px;color:#334155;margin-bottom:10px;">
+          <span style="color:#94a3b8;">时效状态</span><span>${effSt}</span>
           <span style="color:#94a3b8;">档期</span><span style="font-family:ui-monospace,monospace;">${sp.effStart} ~ ${sp.effEnd}</span>
           <span style="color:#94a3b8;">Function</span><span>${fns.length ? fns.map(f => (f || '—') + '（' + ((sp.fnDims || {})[f] || []).length + ' 维度）').join('、') : '<span style="color:#94a3b8;">未配置（演示空间）</span>'}</span>
           <span style="color:#94a3b8;">售卖单元</span><span>${(saleUnits || []).filter(u => u.spaceKey === k).length} 个</span>

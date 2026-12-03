@@ -24,18 +24,18 @@ function curSwimTxt(doc) {
   const dom = boot(); const w = dom.window; const d = w.document;
   w.eval('openDetailByCode("maas-online-text-glm4")');
   const ths = Array.from(d.querySelectorAll('#inner-tab-space thead th')).map(t => t.textContent.trim());
-  check('① 空间表头 8 列（fix3：时效状态并入状态列，无独立列）',
-    ths.length === 8 && ths[3] === '生效时间' && ths[4] === '失效时间' && ths[5] === '优先级' && !ths.includes('时效状态'));
+  check('① 空间表头 9 列（fix4：时效状态恢复独立列）',
+    ths.length === 9 && ths[3] === '生效时间' && ths[4] === '失效时间' && ths[5] === '时效状态' && ths[6] === '优先级');
   const row = Array.from(d.querySelectorAll('#space-tbody tr'))[0];
-  check('① glm4 sp1（已发布+返回 effStatus）状态列并排时效=生效中', row.cells[1].textContent.includes('已发布') && row.cells[1].textContent.includes('生效中'));
-  // pre：mock 无 effStatus（后端未返回） → 状态列下显示 -
+  check('① glm4 sp1（已发布+返回 effStatus）状态列=已发布、时效列=生效中（两列分离）', row.cells[1].textContent.includes('已发布') && row.cells[5].textContent.trim() === '生效中');
+  // pre：mock 无 effStatus（后端未返回） → 时效列显示 -
   w.eval('backToList(); openDetailByCode("maas-product-vtpm-pre")');
   const preRow = Array.from(d.querySelectorAll('#space-tbody tr'))[0];
-  check('① pre 空间（后端未返回 effStatus）状态列显示 -（无时效徽标）', preRow.cells[1].textContent.includes('-') && !preRow.cells[1].textContent.includes('生效中'));
+  check('① pre 空间（后端未返回 effStatus）时效列显示 -（状态列不掺时效）', preRow.cells[5].textContent.trim() === '-' && preRow.cells[1].textContent.trim() === '已发布');
   // 停用后时效状态清空（delete effStatus）
   w.eval('startEdit(); stopSpacePlan("sp1")');
   const stRow = Array.from(d.querySelectorAll('#space-tbody tr'))[0];
-  check('① 停用后空间状态列=已停用且无时效徽标', stRow.cells[1].textContent.includes('已停用') && !stRow.cells[1].textContent.includes('生效中'));
+  check('① 停用后空间状态列=已停用且时效列=-（fix4 两列分离）', stRow.cells[1].textContent.includes('已停用') && stRow.cells[5].textContent.trim() === '-');
   // 发布待发布空间 → effStatus 按当前时刻本地推导
   w.eval('spaces["sp1"].status = "pending_publish"; publishSpacePlan("sp1")');
   check('① 重新发布后 effStatus 推导=生效中（档期内）', w.eval('spaces["sp1"].effStatus') === '生效中');

@@ -16,12 +16,12 @@ function ok(cond, msg) { step++; if (!cond) { fail++; console.log('FAIL[' + step
 w.eval('openDetailByCode("maas-online-text-glm4")');
 // 2. 列表结构：8 列表头（第40轮：删空间单元列，售卖空间居首）
 const spHead = Array.from(d.querySelector('#space-tbody').closest('table').querySelectorAll('thead th')).map(t => t.textContent.trim());
-ok(JSON.stringify(spHead) === JSON.stringify(['售卖空间','状态','空间名称','生效时间','失效时间','优先级','Function','维度组合']), '表头 8 列（第60轮-fix3：时效状态并入状态列）: ' + spHead.join('/'));
+ok(JSON.stringify(spHead) === JSON.stringify(['售卖空间','状态','空间名称','生效时间','失效时间','时效状态','优先级','Function','维度组合']), '表头 9 列（fix4：时效状态恢复独立列，列序与计划 Tab 对齐）: ' + spHead.join('/'));
 // 3. 行序（第39轮：排序=状态→优先级降序→创建时间逆序；第48轮：单空间 sp1，fn 按创建序 input/output/cache）
 const rows = Array.from(d.querySelectorAll('#space-tbody tr'));
 ok(rows.length === 4, '4 个空间行（第59轮：单空间 sp1 四 fn 含—）');
 ok(rows[0].cells[0].textContent.trim() === 'sp1' && rows[0].cells[0].rowSpan === 4, 'sp1 空间列 rowspan=4');
-ok(rows[0].cells[6].textContent.trim() === '—' && rows[1].cells[0].textContent.trim() === 'input' && rows[2].cells[0].textContent.trim() === 'output' && rows[3].cells[0].textContent.trim() === 'cache', 'sp1 四行序 —/input/output/cache（第58/59轮空 fn 首位；第60轮-fix3 fn 删时效列后=cells[6]）');
+ok(rows[0].cells[7].textContent.trim() === '—' && rows[1].cells[0].textContent.trim() === 'input' && rows[2].cells[0].textContent.trim() === 'output' && rows[3].cells[0].textContent.trim() === 'cache', 'sp1 四行序 —/input/output/cache（第58/59轮空 fn 首位；fix4 时效独立列后 fn=cells[7]）');
 ok(!rows[0].textContent.includes('pu-sp-'), '第40轮已删空间单元列（无 pu-sp 编号）');
 // 4. 状态列（第38轮：三态徽标 + 档期内/外标注）
 ok(rows[0].textContent.includes('已发布'), 'sp1 首行已发布徽标（续行被 rowspan 合并无徽标）');
@@ -41,7 +41,7 @@ w.eval('openDetailByCode("maas-product-vtpm-std")');
 const vRows = Array.from(d.querySelectorAll('#space-tbody tr'));
 ok(vRows.length === 4, 'vtpm 4 行（第60轮-fix3：sp1+sp2~sp4 演示空间入列表保持与甘特图一致）');
 const vSp1r = vRows.find(r => r.cells[0].textContent.trim() === 'sp1');
-ok(vSp1r && vSp1r.cells[6].textContent.includes('—'), 'sp1 无 fn 显示 —（第60轮-fix3：删时效列 fn=cells[6]）');
+ok(vSp1r && vSp1r.cells[7].textContent.includes('—'), 'sp1 无 fn 显示 —（fix4：时效独立列后 fn=cells[7]）');
 ok(vRows[0].textContent.includes('已发布'), 'sp1 已发布');
 ok(!vRows[0].textContent.includes('售卖单元数'), '第55轮：售卖单元数列已删');
 // 8. 创建新空间：未发布 → 不参与仲裁；发布且高优先级 → 生效（第43轮两步：fn→直接勾度量）
