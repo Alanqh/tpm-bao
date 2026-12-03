@@ -350,7 +350,6 @@
                   <th class="text-left px-3 py-2 font-medium">空间名称</th>
                   <th class="text-left px-3 py-2 font-medium">生效时间</th>
                   <th class="text-left px-3 py-2 font-medium">失效时间</th>
-                  <th class="text-left px-3 py-2 font-medium">时效状态</th>
                   <th class="text-right px-3 py-2 font-medium">优先级</th>
                   <th class="text-left px-3 py-2 font-medium">Function</th>
                   <th class="text-left px-3 py-2 font-medium">维度组合</th>
@@ -359,12 +358,10 @@
               <tbody id="space-tbody" class="divide-y divide-slate-100"></tbody>
             </table>
             </div>
-            <!-- 第60轮：甘特图视图（横轴=时间、纵轴=优先级；待发布/已停用灰色；点击色块打开空间详情） -->
+            <!-- 第60轮：甘特图视图（fix3：顶部当前应用泳道定位生效空间；横轴时间；纵轴优先级；点击色块弹信息卡） -->
             <div id="space-chart-view" class="hidden">
               <div class="flex flex-wrap items-center gap-2 mb-3 text-xs">
-                <span class="text-slate-500"><i class="fa-regular fa-circle-check mr-1"></i>当前应用售卖空间：</span>
-                <span id="space-chart-current" class="font-medium">—</span>
-                <span class="text-slate-400 ml-3">横轴=时间 · 纵轴=优先级 · <span class="inline-block w-3 h-3 rounded bg-violet-500 align-[-2px]"></span> 已发布 · <span class="inline-block w-3 h-3 rounded bg-slate-300 align-[-2px]"></span> 未发布或已停用</span>
+                <span class="text-slate-500">横轴=时间 · 纵轴=优先级 · 顶部泳道=当前应用 · <span class="inline-block w-3 h-3 rounded bg-violet-500 align-[-2px]"></span> 已发布 · <span class="inline-block w-3 h-3 rounded bg-slate-300 align-[-2px]"></span> 未发布或已停用</span>
               </div>
               <div class="overflow-x-auto">
                 <div id="space-gantt" class="min-w-[900px]"></div>
@@ -1066,7 +1063,7 @@
     // 同一空间可含多个 function（fnDims/fnMeasures 为 fn → 维度集合 / fn → 维度→度量组）；
     // 确认创建时按维度×度量叉乘生成该空间全部售卖单元；
     // 三态 pending_publish/published/stopped；fn 当前生效空间 = 已发布且生效期内的空间按（优先级降序→seq 降序）仲裁；
-    // 空间完全不可改（第38轮口径）——任何变更走复制新建；停用需其内无生效中的售卖计划。
+    // 空间完全不可改（第38轮口径）——任何变更走复制新建；停用会级联停用其下所有售卖计划（第61轮）。
     const defaultSpaces = {
       // vtpm 类（fn=''）：常驻空间 sp1（购买量×周期）
       // 第60轮-fix2：富甘特图示例——sp2 已停用（历史大促档）、sp3 待发布（未来大促档）、sp4 已发布待生效（未来大促档高优先级）
@@ -2052,10 +2049,16 @@
       const tbody = document.getElementById('space-tbody');
       if (!tbody) return;
       // 展开行：每个空间按其 fnDims 的 fn 展开（一空间多 fn 多行；键序=创建时勾选 fn 的顺序）
+      // 第60轮-fix3：与甘特图数据一致性——fnDims 为空（未配置 fn）的空间也入列表，占一行 fn=「未配置」
       const rows = [];
       Object.keys(spaces).forEach(k => {
         const sp = spaces[k];
-        Object.keys(sp.fnDims || {}).forEach(f => {
+        const fns = Object.keys(sp.fnDims || {});
+        if (fns.length === 0) {
+          rows.push({ k, f: '__none__', sp, unitCnt: 0 });
+          return;
+        }
+        fns.forEach(f => {
           const unitCnt = (saleUnits || []).filter(u => u.spaceKey === k && (fnOfUnit(u) || '') === f).length;
           rows.push({ k, f, sp, unitCnt });
         });
@@ -2104,23 +2107,25 @@
             }).join('')
           : '--';
         // 空间级列（首行渲染，rowspan 合并）；第60轮：时效状态列（后端 effStatus；未返回显示 -）
+        // 第60轮-fix3：状态列与时效状态并排展示（状态徽标下紧跟时效徽标，与甘特图信息卡口径一致）
         const effSt = sp.effStatus;
         const effStMeta = effSt === '待生效' ? '<span class="badge bg-blue-50 text-blue-700">待生效</span>'
           : effSt === '生效中' ? '<span class="badge bg-green-100 text-green-700">生效中</span>'
-          : effSt === '已失效' ? '<span class="badge bg-slate-100 text-slate-500">已失效</span>' : '-';
+          : effSt === '已失效' ? '<span class="badge bg-slate-100 text-slate-500">已失效</span>' : '';
+        const stCellHtml = `<span class="badge ${meta.cls}">${meta.text}</span>${effStMeta ? '<div class="mt-0.5">' + effStMeta + '</div>' : '<div class="text-[10px] text-slate-300 mt-0.5">-</div>'}`;
+        const isFnNone = f === '__none__';
         const spaceCells = showSpace ? `
           <td rowspan="${spanCnt}" class="px-3 py-2 font-mono text-xs text-slate-600">${k}</td>
-          <td rowspan="${spanCnt}" class="px-3 py-2"><span class="badge ${meta.cls}">${meta.text}</span></td>
+          <td rowspan="${spanCnt}" class="px-3 py-2">${stCellHtml}</td>
           <td rowspan="${spanCnt}" class="px-3 py-2 text-xs"><button type="button" onclick="openSpacePlanDetail('${k}')" class="text-violet-600 hover:underline font-medium">${sp.name || '—'}<i class="fa-solid fa-arrow-up-right-from-square ml-1 text-[10px]"></i></button></td>
           <td rowspan="${spanCnt}" class="px-3 py-2"><span class="font-mono text-xs whitespace-nowrap">${sp.effStart}</span><div class="text-[10px] mt-0.5">${isEff ? '<span class="text-green-600">生效期内</span>' : '<span class="text-slate-400">生效期外</span>'}</div></td>
           <td rowspan="${spanCnt}" class="px-3 py-2"><span class="font-mono text-xs whitespace-nowrap">${sp.effEnd}</span></td>
-          <td rowspan="${spanCnt}" class="px-3 py-2">${effStMeta}</td>
           <td rowspan="${spanCnt}" class="px-3 py-2 text-right text-xs">${sp.priority ?? '—'}</td>` : '';
         return `
         <tr class="hover:bg-slate-50">
           ${spaceCells}
-          <td class="px-3 py-2 text-xs font-medium">${f || '—'}</td>
-          <td class="px-3 py-2">${comboHtml}</td>
+          <td class="px-3 py-2 text-xs font-medium">${isFnNone ? '<span class="text-slate-400">未配置</span>' : (f || '—')}</td>
+          <td class="px-3 py-2">${isFnNone ? '<span class="text-[11px] text-slate-400">未配置 fn（不参与仲裁）</span>' : comboHtml}</td>
         </tr>`;
       }).join('');
     }
@@ -2161,24 +2166,18 @@
     // 甘特图渲染：横轴=时间、纵轴=优先级；已发布=紫色、待发布/已停用=灰色；点击色块弹悬浮信息卡（fix2：不再直接跳详情）
     function renderSpaceGantt() {
       const wrap = document.getElementById('space-gantt');
-      const curEl = document.getElementById('space-chart-current');
       if (!wrap || !currentProduct) return;
       closeSpaceBarCard(); // 重渲前清悬浮卡
       const keys = Object.keys(spaces);
       if (keys.length === 0) {
         wrap.innerHTML = '<div class="text-center py-16 text-xs text-slate-400">暂无售卖空间</div>';
-        curEl.textContent = '—';
         return;
       }
-      // 顶部：当前应用售卖空间——当前时刻生效（时间仲裁后）的空间集合（可能为空）
+      // 当前应用售卖空间：当前时刻生效（时间仲裁后）的空间集合（可能为空）——fix3 起由顶部泳道行展示
       const nowStr = new Date().toISOString().slice(0, 19).replace('T', ' ');
-      const activeKeys = keys.filter(k => spaces[k].status === 'published' && spaces[k].effStart <= nowStr && nowStr <= spaces[k].effEnd);
       // 同档期竞争时按仲裁（优先级降序→seq 降序）取每个 fn 的冠军
       const champSet = new Set();
       Object.keys(spaces).forEach(k => { (Object.keys(spaces[k].fnDims || {})).forEach(f => { const ck = effectiveSpaceAt(f, nowStr).key; if (ck) champSet.add(ck); }); });
-      curEl.innerHTML = champSet.size > 0
-        ? Array.from(champSet).sort().map(k => `<span class="badge bg-green-100 text-green-700 ml-1">${k}（${(spaces[k] || {}).name || '—'}）</span>`).join('')
-        : '<span class="text-slate-400">无（当前时刻无生效中的售卖空间）</span>';
       // 时间轴范围：全部空间档期 min/max，至少留边距
       const t0 = keys.reduce((m, k) => (spaces[k].effStart < m ? spaces[k].effStart : m), '9999');
       const t1Raw = keys.reduce((m, k) => (spaces[k].effEnd > m ? spaces[k].effEnd : m), '0000');
@@ -2236,18 +2235,35 @@
       const nowPct = pct(Date.now());
       const nowLine = `<div style="position:absolute;left:${nowPct}%;top:0;bottom:0;border-left:2px solid #f43f5e;z-index:5;"></div>
         <div style="position:absolute;left:${nowPct}%;top:-4px;transform:translateX(-50%);font-size:9px;color:#f43f5e;background:#fff1f2;padding:0 3px;border-radius:3px;">当前</div>`;
-      // 组装：左侧优先级标签列（padding-left 让位）+ 顶部时间轴（带日期标签）+ 主体区（网格竖线+色块+now 线）
+      // 第60轮-fix3：顶部「当前应用」泳道行——把仲裁胜出的生效空间定位到泳道（绿块），直观看到当前到底应用了哪个空间
+      const champKeys = Array.from(champSet).sort();
+      const activeRowHtml = `<div style="position:relative;height:40px;background:#f0fdf4;border:1px dashed #bbf7d0;border-radius:8px;margin-bottom:10px;">
+        <div style="position:absolute;left:0;top:50%;transform:translateY(-50%);width:100px;text-align:right;margin-left:-110px;font-size:11px;color:#15803d;font-weight:600;">当前应用</div>
+        ${champKeys.length ? champKeys.map(k => {
+          const sp = spaces[k];
+          const s = pct(toMs(sp.effStart)), e = pct(toMs(sp.effEnd));
+          const w = Math.max(e - s, 0.8);
+          return `<div title="${k} ${sp.name || ''}｜已发布·生效中｜当前时刻仲裁胜出" onclick="showSpaceBarCard(event, '${k}')"
+            style="position:absolute;left:${s}%;width:${w}%;top:7px;height:26px;border-radius:6px;cursor:pointer;background:linear-gradient(90deg,#4ade80,#22c55e);box-shadow:0 0 0 2px #f0fdf4, 0 1px 4px rgba(34,197,94,.4);display:flex;align-items:center;padding:0 6px;overflow:hidden;">
+            <span style="font-size:10px;color:#fff;font-weight:600;white-space:nowrap;">${k} ${sp.name || ''}</span>
+          </div>`;
+        }).join('') : '<div style="position:absolute;left:0;top:50%;transform:translateY(-50%);padding-left:6px;font-size:11px;color:#86efac;">—（无生效空间）</div>'}
+      </div>`;
+      // 底部时间轴（fix3：从顶部移到底部，更符合甘特图惯例）
+      const axisRow = `<div style="position:relative;height:30px;margin-top:2px;">${gridHtml.replace(/top:100%/g, 'top:2px')}</div>`;
+      // 组装（fix3）：左侧标签列 + 当前应用泳道 + 主体区（色块+网格+now 线）+ 底部时间轴
       wrap.innerHTML = `
         <div style="padding-left:110px;position:relative;">
-          <div style="position:relative;height:34px;">${gridHtml.replace(/top:100%/g, 'top:28px')}</div>
+          ${activeRowHtml}
           <div style="position:relative;border-top:1px solid #e2e8f0;">
             <div style="position:relative;">
-              ${gridLinesHtml}
               ${barsHtml}
+              ${gridLinesHtml}
               ${nowLine}
             </div>
           </div>
-          <div style="height:20px;"></div>
+          ${axisRow}
+          <div style="height:8px;"></div>
         </div>`;
     }
     // 第60轮-fix2：甘特色块点击 → 悬浮信息卡（不直接跳详情页；卡内提供「查看详情」入口）
@@ -2273,10 +2289,9 @@
           <button type="button" onclick="closeSpaceBarCard()" style="border:none;background:none;cursor:pointer;color:#94a3b8;font-size:12px;line-height:1;padding:2px;">✕</button>
         </div>
         <p style="font-size:14px;font-weight:600;color:#0f172a;margin:0 0 2px;">${sp.name || '—'}</p>
-        <p style="font-size:11px;color:#64748b;margin:0 0 10px;"><span style="font-family:ui-monospace,monospace;">${k}</span> · 优先级 ${sp.priority ?? '—'} · <span class="badge ${meta.cls}">${meta.text}</span></p>
+        <p style="font-size:11px;color:#64748b;margin:0 0 10px;"><span style="font-family:ui-monospace,monospace;">${k}</span> · 优先级 ${sp.priority ?? '—'} · <span class="badge ${meta.cls}">${meta.text}</span>${effSt ? ' <span style="font-size:10px;color:#64748b;">·</span> ' + effSt : ''}</p>
         <div style="display:grid;grid-template-columns:auto 1fr;gap:4px 10px;font-size:11px;color:#334155;margin-bottom:10px;">
           <span style="color:#94a3b8;">档期</span><span style="font-family:ui-monospace,monospace;">${sp.effStart} ~ ${sp.effEnd}</span>
-          <span style="color:#94a3b8;">时效状态</span><span>${effSt}</span>
           <span style="color:#94a3b8;">Function</span><span>${fns.length ? fns.map(f => (f || '—') + '（' + ((sp.fnDims || {})[f] || []).length + ' 维度）').join('、') : '<span style="color:#94a3b8;">未配置（演示空间）</span>'}</span>
           <span style="color:#94a3b8;">售卖单元</span><span>${(saleUnits || []).filter(u => u.spaceKey === k).length} 个</span>
         </div>
@@ -2299,9 +2314,9 @@
     }
     // ===== 售卖空间（第38轮）：创建弹窗/发布/停用/复制/详情 =====
     // 空间完全不可改（第38轮口径）：无「修改」操作；任何变更=复制出待发布新空间（旧空间原样归档，单元永不删除）
-    // 停用拦截：空间内有生效中的售卖计划（published 且计划生效期命中当前时刻）时不允许停用，需先停掉其内生效中的计划
+    // 停用语义（第61轮）：停用空间会级联停用其下所有售卖计划（原「有生效计划先停用」拦截已删）；确认后「停用中」loading 等所有停用接口完毕
     function spaceOfKey(k) { return spaces[k] || null; }
-    // 空间内生效中的售卖计划（用于停用拦截提示）
+    // 空间内生效中的售卖计划（第61轮起停用不再拦截，保留供提示文案等场景使用）
     function activePlansInSpace(k) {
       const nowStr = timeFilter ? timeFilter.point : new Date().toISOString().slice(0, 19).replace('T', ' ');
       return planRows.filter((r, i) => r.spaceKey === k && planRowStatuses[i] === 'published' && r.effStart <= nowStr && nowStr <= r.effEnd);
@@ -2494,22 +2509,53 @@
       renderSpaceTab(); renderSaleUnits(); renderPlan();
       if (currentSpacePlanDetailIdx === k) renderSpacePlanDetail(k);
     }
-    // 停用空间（已发布→已停用；有生效计划时拦截；第52轮：须 confirm 确认）
+    // 停用空间（已发布→已停用；第61轮：级联停用空间下所有售卖计划 + 停用中 loading）
+    // 语义变更（第61轮）：原「有生效中计划 → 拦截先停用」改为级联停用——停用空间会同时停用该空间下的所有售卖计划
+    // 确认后展示「停用中」遮罩，mock 逐个模拟停用接口（空间 + 每个非停用态计划）时延，全部完成后统一收尾
+    // 测试钩子（jsdom 同步路径）：window.__stopDelayOverride__ = 0 → 停用接口时延为 0（setTimeout 仍异步一拍）；window.__spaceStopInflight__ = 进行中的停用 Promise
+    let __spaceStopInflight__ = null;
+    function mockStopApi(label) {
+      // mock 停用接口：返回 Promise，模拟接口时延（测试可置 __stopDelayOverride__=0 走快路径）
+      const delay = (typeof window !== 'undefined' && window.__stopDelayOverride__ !== undefined) ? window.__stopDelayOverride__ : 400;
+      return new Promise(resolve => setTimeout(() => { /* 模拟停用接口 OK */ resolve(); }, delay));
+    }
     function stopSpacePlan(k) {
       if (!guardEdit()) return;
       const sp = spaces[k];
       if (!sp) return;
-      const activePlans = activePlansInSpace(k);
-      if (activePlans.length > 0) {
-        alert('该售卖空间内有 ' + activePlans.length + ' 个生效中的售卖计划（' + activePlans.map(r => r.name).join('、') + '），请先停用后再停用空间');
-        return;
+      // 第61轮：级联对象=空间下所有售卖计划（不区分状态，除已停用外逐个调用停用接口）
+      const cascading = planRows.map((r, i) => ({ r, i })).filter(x => x.r.spaceKey === k && planRowStatuses[x.i] !== 'stopped');
+      const msg = '确认停用售卖空间「' + (sp.name || k) + '」（' + k + '）？停用后不可再发布。'
+        + '\n\n注意：停用售卖空间会同时停用该空间下的所有售卖计划'
+        + (cascading.length ? '（共 ' + cascading.length + ' 个：' + cascading.map(x => x.r.name).join('、') + '）' : '（当前空间下无售卖计划）')
+        + '，请谨慎操作。';
+      if (!confirm(msg)) return;
+      // 「停用中」loading：等待空间 + 其下所有售卖计划的停用接口调用完毕
+      const el = document.getElementById('space-stop-loading');
+      const txtEl = document.getElementById('space-stop-loading-text');
+      if (el) {
+        el.style.display = 'flex';
+        if (txtEl) txtEl.textContent = '正在停用售卖空间' + (cascading.length ? '及其下 ' + cascading.length + ' 个售卖计划' : '（无关联售卖计划）') + '，请稍候';
       }
-      if (!confirm('确认停用售卖空间「' + (sp.name || k) + '」（' + k + '）？停用后不可再发布')) return;
-      sp.status = 'stopped';
-      // 第60轮：停用后清空时效状态（后端不再为非发布状态返回时效）
-      delete sp.effStatus;
-      renderSpaceTab(); renderSaleUnits(); renderPlan();
-      if (currentSpacePlanDetailIdx === k) renderSpacePlanDetail(k);
+      const finish = () => {
+        sp.status = 'stopped';
+        // 第60轮：停用后清空时效状态（后端不再为非发布状态返回时效）
+        delete sp.effStatus;
+        cascading.forEach(x => {
+          planRowStatuses[x.i] = 'stopped';
+          if (x.r) delete x.r.effStatus;
+        });
+        if (el) el.style.display = 'none';
+        renderSpaceTab(); renderSaleUnits(); renderPlan();
+        if (currentSpacePlanDetailIdx === k) renderSpacePlanDetail(k);
+        __spaceStopInflight__ = null;
+      };
+      // 逐个调用停用接口（mock）：空间本身 + 其下每个售卖计划，Promise.all 全部到位后才收尾
+      // 测试快路径（jsdom 同步断言友好）：window.__stopDelayOverride__ = 0 → 立即同步收尾
+      if (typeof window !== 'undefined' && window.__stopDelayOverride__ === 0) { finish(); return null; }
+      const p = Promise.all([mockStopApi('space:' + k)].concat(cascading.map(x => mockStopApi('plan:' + x.r.name)))).then(finish);
+      __spaceStopInflight__ = p;
+      return p;
     }
     // 编辑待发布空间（第45轮）：仅 pending_publish 状态可编辑，原空间 fn/维度配置直接原地更新
     function editSpacePlan(k) {
@@ -3543,9 +3589,19 @@
       renderConfigHistory();
     }
 
-   // ===== 初始化 =====
+ // ===== 初始化 =====
     renderListed();
     renderPending();
   </script>
+  <!-- 第61轮：停用售卖空间级联停用——「停用中」loading 遮罩（等待空间+其下所有售卖计划的停用接口调用完毕） -->
+  <div id="space-stop-loading" class="hidden fixed inset-0 z-[90] items-center justify-center bg-slate-900/40" style="display:none;">
+    <div class="bg-white rounded-xl shadow-xl px-6 py-5 flex items-center gap-3">
+      <i class="fa-solid fa-circle-notch fa-spin text-violet-600 text-xl"></i>
+      <div>
+        <div class="text-sm font-medium text-slate-800">停用中…</div>
+        <div class="text-xs text-slate-500 mt-0.5" id="space-stop-loading-text">正在停用售卖空间及其下所有售卖计划，请稍候</div>
+      </div>
+    </div>
+  </div>
 </body>
 </html>
