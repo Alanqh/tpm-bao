@@ -11,10 +11,11 @@
 
 ## 第60轮（本地线，现行）：时效状态列 + 空间甘特图视图
 - **①时效状态（effStatus）**：后端为已发布空间/计划返回（待生效/生效中/已失效），未返回显示 -。发布时前端用 `spaceEffStatusOf`/`planEffStatusOf` 本地推导（now<effStart=待生效；档期内=生效中；>effEnd=已失效），停用后 `delete effStatus`；renderPlan 仅 published 行渲染。空间列表 8→9 列（失效时间后插，Function=cells[7]）；计划 Tab 20→21 列（第 8 列，售卖单元=cells[8]）——注意第57轮已删操作列，此为 8/20 基础上的插列。
-- mock：std/pro sp1=生效中、pre 故意不返回（演示 -）、glm4 加第二个空 units 早鸟计划（已失效，priority 50，档期 2026-10），defaultPlanStatuses glm4=['published','published']。
-- **②甘特图**（renderSpaceGantt + switchSpaceView('list'|'chart')）：横轴时间（档期 min/max ±3% + 整月刻度 + 红 now 线）、纵轴优先级降序每行 44px；色块紫渐变 #7c3aed（已发布）/灰 #cbd5e1（待发布/停用），绿 ring #4ade80+「生效」标=当前 fn 仲裁冠军；顶部当前应用空间=per-fn effectiveSpaceAt 冠军集合（可为空「无」）；点击色块 openSpacePlanDetail。主体区竖线用独立 gridLinesHtml 模板（**勿用正则从 gridHtml 剥标签——曾撕裂 open tag 致布局错乱，9e6c67f 修复**）。
+- mock：std/pro sp1=生效中、pre 故意不返回（演示 -）、glm4 加第二个空 units 早鸟计划（已失效，priority 50，档期 2026-10）。
+- **②甘特图**（renderSpaceGantt + switchSpaceView('list'|'chart')）：横轴时间（档期 min/max ±3% + 整月刻度 + 红 now 线）、纵轴优先级降序每行 44px；色块紫渐变 #7c3aed（已发布）/灰 #cbd5e1（待发布/停用），绿 ring #4ade80+「生效」标=当前 fn 仲裁冠军；顶部当前应用空间=per-fn effectiveSpaceAt 冠军集合（可为空「无」）。**fix2：点击色块=showSpaceBarCard 悬浮信息卡（非直接跳详情；卡内按钮跳 openSpacePlanDetail；点空白/滚动/切视图/重渲关闭）**；主体区竖线用独立 gridLinesHtml 模板（**勿用正则从 gridHtml 剥标签——曾撕裂 open tag 致布局错乱，9e6c67f 修复**）。
+- **fix2 富示例（std）**：sp2 已停用双11档（300，2026-11-01~15）/sp3 待发布 618 档（60，2027-05~06）/sp4 已发布待生效国庆档（150，2027-09~10）；**fnDims={} 空=不参与仲裁/不生成单元/不入空间列表**，纯甘特图演示。std 建/复制空间编号从 sp5 起。
 - **③跨日 flaky 第三次踩**：测试写死 2026-11-12/2026-12-01 相继过期被「+10min」拦截 → 全部推远 2026-12-20~2027-12；r49/r51 还须确保在空间档期内（超档期被三重校验拦截）。
-- 测试：新增 r60 套件 31 项；适配 12 套（smoke-r26/plan-page/r9/r19/r20/r22/r23/r24/r25/r27/r28/r49/r51）；r14 重写 43 项（拆页适配）。
+- 测试：r60 套件 45 项（含 fix2 信息卡交互+富示例）；适配 12+5 套。
 
 ## 远程线第61~64轮（现行，另一会话）
 - **admin-workgroups.html**（849 行）：subject→工作组列表/详情/配置修改弹窗；实体=workgroup_id/subject_id/code(Regex ^[a-z][a-z0-9-]{0,31}$)/超量路由/备注；default 组 code+路由只读；Sl 模型列表三相 none/all/partial；生效模型=vTPM 包 ∪ Serverless，同模型 vTPM 优先；测试 r62（tests/test-this-round-r62.js）。
