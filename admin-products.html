@@ -2179,15 +2179,21 @@
       // 纵轴：优先级降序去重
       const prios = Array.from(new Set(keys.map(k => spaces[k].priority ?? 0))).sort((a, b) => b - a);
       const rowH = 44; // 每优先级行高
-      // 网格线：按整月刻度
+      // 网格刻度：按整月
       const ticks = [];
       const cur = new Date(ms0); cur.setDate(1); cur.setHours(0, 0, 0, 0);
       while (cur.getTime() <= ms1) { if (cur.getTime() >= ms0) ticks.push(new Date(cur)); cur.setMonth(cur.getMonth() + 1); }
+      // 时间轴（带日期标签）——用于顶部 34px 行
       const fmt = dt => dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0');
       const gridHtml = ticks.map(dt => {
         const x = pct(dt.getTime());
         return `<div style="position:absolute;left:${x}%;top:0;bottom:0;border-left:1px dashed #e2e8f0;"></div>
           <div style="position:absolute;left:${x}%;top:100%;transform:translateX(-50%);margin-top:2px;font-size:10px;color:#94a3b8;white-space:nowrap;">${fmt(dt)}</div>`;
+      }).join('');
+      // 网格竖线（不带日期标签版——日期标签只在顶部时间轴显示一次）
+      const gridLinesHtml = ticks.map(dt => {
+        const x = pct(dt.getTime());
+        return `<div style="position:absolute;left:${x}%;top:0;bottom:0;border-left:1px dashed #e2e8f0;"></div>`;
       }).join('');
       // 色块行：每优先级一行，空间条 = 档期时间条（已发布=紫；待发布/已停用=灰）
       const barsHtml = prios.map(p => {
@@ -2215,23 +2221,13 @@
       const nowPct = pct(Date.now());
       const nowLine = `<div style="position:absolute;left:${nowPct}%;top:0;bottom:0;border-left:2px solid #f43f5e;z-index:5;"></div>
         <div style="position:absolute;left:${nowPct}%;top:-4px;transform:translateX(-50%);font-size:9px;color:#f43f5e;background:#fff1f2;padding:0 3px;border-radius:3px;">当前</div>`;
-      // 组装：左侧优先级标签列 + 顶部时间轴
+      // 组装：左侧优先级标签列（padding-left 让位）+ 顶部时间轴（带日期标签）+ 主体区（网格竖线+色块+now 线）
       wrap.innerHTML = `
         <div style="padding-left:110px;position:relative;">
           <div style="position:relative;height:34px;">${gridHtml.replace(/top:100%/g, 'top:28px')}</div>
           <div style="position:relative;border-top:1px solid #e2e8f0;">
-            <div style="position:relative;height:0;">
-              <div style="position:absolute;left:0;right:0;top:0;">
-                <div style="position:relative;">
-                  <div style="position:absolute;left:0;top:0;bottom:18px;right:0;overflow:visible;">
-                    <div style="position:relative;">
-                      ${gridHtml.replace(/top:100%[^>]*>[^<]*<\/div>/g, '').replace(/margin-top:2px[^>]*>[^<]*<\/div>/g, '')}
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
             <div style="position:relative;">
+              ${gridLinesHtml}
               ${barsHtml}
               ${nowLine}
             </div>
