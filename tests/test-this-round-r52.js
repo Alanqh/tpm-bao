@@ -14,6 +14,7 @@ function boot(opts) {
   const vc = new VirtualConsole(); vc.on('jsdomError', () => {});
   const dom = new JSDOM(html, { runScripts: 'dangerously', url: 'http://localhost/', virtualConsole: vc, pretendToBeVisual: true });
   dom.window.alert = () => {}; dom.window.confirm = () => true;
+  dom.window.__stopDelayOverride__ = 0; // 第61轮：停用改异步级联——测试走同步快路径
   return dom;
 }
 // 独立 boot：confirm 记录调用
@@ -21,6 +22,7 @@ function bootConfirmSpy() {
   const vc = new VirtualConsole(); vc.on('jsdomError', () => {});
   const dom = new JSDOM(html, { runScripts: 'dangerously', url: 'http://localhost/', virtualConsole: vc, pretendToBeVisual: true });
   dom.window.alert = () => {}; dom.window.confirm = (m) => { lastConfirmMsg = String(m); return true; };
+  dom.window.__stopDelayOverride__ = 0; // 第61轮：停用改异步级联——测试走同步快路径
   return dom;
 }
 

@@ -10,6 +10,7 @@ const check = (name, cond) => { if (cond) { pass++; } else { fail++; console.log
 function boot() {
   const dom = new JSDOM(html, { runScripts: 'dangerously', url: 'http://localhost/' });
   dom.window.alert = () => {}; dom.window.confirm = () => true;
+  dom.window.__stopDelayOverride__ = 0; // 第61轮：停用改异步级联——测试走同步快路径
   return dom;
 }
 // fix3：当前应用空间改由甘特图内「当前应用」泳道展示——取泳道行文本
@@ -191,5 +192,33 @@ function curSwimTxt(doc) {
   w.eval('closeSpaceBarCard(); backToList()');
 }
 
-console.log('第60轮: ' + pass + ' 通过, ' + fail + ' 失败');
-process.exit(fail > 0 ? 1 : 0);
+// ===== ③ 第61轮：停用空间级联停用 + 停用中 loading（异步默认路径）=====
+(async () => {
+  const dom = new JSDOM(html, { runScripts: 'dangerously', url: 'http://localhost/' });
+  const w = dom.window; const d = w.document;
+  w.alert = () => {}; w.confirm = () => true;
+  // 不设 __stopDelayOverride__：走默认异步接口模拟（毫秒级时延）
+  w.eval('window.__stopDelayOverride__ = 5;');
+  w.eval('openDetailByCode("maas-online-text-glm4")');
+  let confirmTxt = '';
+  w.confirm = m => { confirmTxt = String(m); return true; };
+  const p = w.eval('startEdit(); stopSpacePlan("sp1")');
+  check('③ confirm 两段式：第 1 段原提示', confirmTxt.includes('停用后不可再发布'));
+  check('③ confirm 两段式：第 2 段级联提示', confirmTxt.includes('停用售卖空间会同时停用该空间下的所有售卖计划') && confirmTxt.includes('2 个'));
+  check('③ 停用中 loading 遮罩出现（display flex）', d.getElementById('space-stop-loading').style.display === 'flex');
+  check('③ 停用中：loading 文案含计划数', d.getElementById('space-stop-loading-text').textContent.includes('2 个'));
+  // 停用未完成前状态不变
+  check('③ 接口未完毕前空间仍 published（等待所有停用接口）', w.eval('spaces["sp1"].status') === 'published');
+  const pHook = w.eval('__spaceStopInflight__'); // 顶层 let 绑定（非 window 属性），eval 内直接可见
+  check('③ 停用 Promise 钩子（__spaceStopInflight__）已暴露', !!pHook && typeof pHook.then === 'function');
+  await (p instanceof Promise ? p : Promise.resolve());
+  await new Promise(r => setTimeout(r, 30));
+  check('③ 接口全部完毕：空间 → stopped', w.eval('spaces["sp1"].status') === 'stopped');
+  check('③ 接口全部完毕：空间下 2 个计划级联 → stopped', w.eval('planRowStatuses.join(",")') === 'stopped,stopped');
+  check('③ 计划 effStatus 全部清空', w.eval('planRows.map(r => r.effStatus || "-").join(",")') === ',-,' || w.eval('planRows.every(r => !r.effStatus)'));
+  check('③ loading 遮罩收尾关闭', d.getElementById('space-stop-loading').style.display === 'none');
+  check('③ __spaceStopInflight__ 收尾复位', w.eval('__spaceStopInflight__') === null);
+
+  console.log('第60轮: ' + pass + ' 通过, ' + fail + ' 失败');
+  process.exit(fail > 0 ? 1 : 0);
+})();

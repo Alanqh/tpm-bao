@@ -79,7 +79,8 @@ ok(tabTxt.includes('生效期内'), '11-15 时 sp1 显示「生效期内」徽�
 T.timeFilter = null;
 T.renderSpaceTab();
 
-// ===== 7. 创建空间链路：弹窗 → 叉乘 → 待发布 → 发布 → 停用（有生效计划拦截）=====
+// ===== 7. 创建空间链路：弹窗 → 叉乘 → 待发布 → 发布 → 停用（第61轮：级联停用空间下所有售卖计划）=====
+w.__stopDelayOverride__ = 0; // 第61轮：停用改异步级联——测试走同步快路径
 T.startEdit();
 const seqBefore = T.spaceSeq;
 T.openSpacePlanModal();
@@ -104,17 +105,15 @@ ok(T.effectiveSpaceAt('output', '2026-12-05 00:00:00').key === 'sp1', '待发布
 ok(T.saleUnits.some(u => u.spaceKey === newKey && u.dim === '输入区间' && u.measure === '1M+'), '新空间自动叉乘生成售卖单元（输入区间×1M+）');
 T.publishSpacePlan(newKey);
 ok(T.effectiveSpaceAt('output', '2026-12-05 00:00:00').key === newKey, '发布后 12-05 output=' + newKey + '（150>100 高优先级胜出）');
-// 停用拦截：先造一个该空间内生效中的售卖计划（时间旅行到空间档期内，activePlansInSpace 按查询时刻判定）
-w.eval(`planRows.push({name:'拦截测试计划', spaceKey:'${newKey}', units:[], unitStates:{}, modes:{}, effStart:'2026-12-02 00:00:00', effEnd:'2026-12-08 00:00:00', priority:100}); planRowStatuses.push('published')`);
+// 停用级联（第61轮）：空间内有生效中的售卖计划 → 不再拦截，confirm 后级联停用其下所有计划
+w.eval(`planRows.push({name:'级联停用测试计划', spaceKey:'${newKey}', units:[], unitStates:{}, modes:{}, effStart:'2026-12-02 00:00:00', effEnd:'2026-12-08 00:00:00', priority:100}); planRowStatuses.push('published')`);
 T.timeFilter = { point: '2026-12-05 00:00:00' };
 ok(T.activePlansInSpace(newKey).length === 1, '空间内生效中计划 1 个');
 alerts.length = 0;
 T.stopSpacePlan(newKey);
-ok(T.spaces[newKey].status !== 'stopped' && alerts.some(m => m.includes('请先停用')), '有生效计划时停用被拦截（提示先停用计划）');
-// 停掉计划后再停空间 → 成功
-w.eval(`planRowStatuses[planRowStatuses.length-1] = 'stopped'`);
-T.stopSpacePlan(newKey);
-ok(T.spaces[newKey].status === 'stopped' && T.effectiveSpaceAt('output', '2026-12-05 00:00:00').key === 'sp1', '计划停用后空间可停用 → 12-05 output 回落 sp1');
+ok(T.spaces[newKey].status === 'stopped', '第61轮：有生效计划也可停用空间（级联语义）');
+ok(T.planRowStatuses[T.planRowStatuses.length - 1] === 'stopped', '第61轮：空间下售卖计划被级联停用');
+ok(T.effectiveSpaceAt('output', '2026-12-05 00:00:00').key === 'sp1', '停用后 12-05 output 回落 sp1');
 T.timeFilter = null;
 
 // ===== 8. 空间复制（第52轮：复制不直接保存，打开创建弹窗预填，保存才落库）=====

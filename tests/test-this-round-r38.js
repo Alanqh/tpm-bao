@@ -98,27 +98,35 @@ const lastIdx = w.eval('planRows.length - 1');
 ok(w.eval('planRows[' + lastIdx + '].name') === 'r38锁定测试' && alerts.length === 0, '合法计划保存成功（planRows 追加，无拦截提示）');
 ok(w.eval('planRows[' + lastIdx + '].units.length') === 5 && w.eval('planRows[' + lastIdx + '].units.every(u => saleUnits.find(x => x.id === u).spaceKey === "sp1")'), 'units=sp1 内 5 个叉乘单元（默认全选，第48/59轮）');
 
-// ===== 6. 停用拦截：空间内有生效中的售卖计划 → 拦截 =====
+// ===== 6. 停用语义（第61轮）：级联停用——有生效计划的 sp1 不再拦截，confirm 后连计划一起停 =====
+// 注意：sp1 级联停掉 3 个计划会破坏后续 SU Tab 断言 → 此处只验证不拦截+计划被级联，然后恢复现场
+w.__stopDelayOverride__ = 0; // 停用改异步级联，测试走同步快路径
 alerts.length = 0;
 w.eval("stopSpacePlan('sp1')");
-ok(alerts.some(m => m.includes('生效中的售卖计划')), 'sp1 有生效中计划（常规售卖）→ 停用拦截');
-ok(w.eval('spaces["sp1"].status') === 'published', '拦截后状态不变');
+ok(alerts.length === 0, '第61轮：sp1 有生效中计划（常规售卖）→ 停用不再被拦截（级联语义）');
+ok(w.eval('spaces["sp1"].status') === 'stopped', 'sp1 → 已停用');
+ok(w.eval('planRowStatuses.slice(0, 3).join(",")') === 'stopped,stopped,stopped', '第61轮：sp1 下 3 个售卖计划被级联停用');
+ok(w.eval('planRows[0].effStatus') === undefined && w.eval('planRows[1].effStatus') === undefined, '第61轮：级联停用计划清空 effStatus');
+// 恢复现场：重新发布空间与计划（后续 SU Tab 断言依赖 sp1 published；第 3 个=r38锁定测试 原为 pending_publish）
+w.eval("publishSpacePlan('sp1'); planRowStatuses[0] = 'published'; planRowStatuses[1] = 'published'; planRowStatuses[2] = 'pending_publish'; renderSpaceTab(); renderPlan(); renderSaleUnits()");
+ok(w.eval('spaces["sp1"].status') === 'published', '现场恢复：sp1 重新 published');
 // 6b. sp2 无任何计划 → 可直接停用
 alerts.length = 0;
 w.eval("stopSpacePlan('sp2')");
-ok(alerts.length === 0, 'sp2 无生效计划 → 停用成功无拦截');
+ok(alerts.length === 0, 'sp2 无计划 → 停用成功无提示');
 ok(w.eval('spaces["sp2"].status') === 'stopped', 'sp2 → 已停用');
 // 6c. 空间三态流转：停用→发布→再停用
 w.eval("publishSpacePlan('sp2')");
 w.eval("stopSpacePlan('sp2')");
 ok(w.eval('spaces["sp2"].status') === 'stopped', 'sp2 无生效计划 → 可反复停用');
-// 6d. 造一个挂 sp2 的已发布计划（直接写 planRows，档期 11-05~11-20，unit=su-5 sp2 副本首单元）→ 时间旅行到档期内 → 拦截
+// 6d. 造一个挂 sp2 的已发布计划（直接写 planRows，档期 11-05~11-20，unit=su-5 sp2 副本首单元）→ 时间旅行到档期内 → 级联停用（第61轮：不再拦截）
 w.eval("publishSpacePlan('sp2'); planRows.push({ name: 'r48-sp2计划', spaceKey: 'sp2', units: ['su-5'], unitStates: { 'su-5': 'on' }, chargeCodes: { 'su-5': 'maas-online-text-glm4.30d' }, quotaCodes: { 'su-5': 'quota-vtpm-30d' }, inventoryCodes: { 'su-5': 'inv-vtpm-30d' }, modes: {}, priority: 100, effStart: '2026-11-05 00:00:00', effEnd: '2026-11-20 00:00:00' }); planRowStatuses.push('published')");
 w.eval('timeFilter = { point: "2026-11-10 00:00:00" }');
 ok(w.eval('activePlansInSpace("sp2").length') === 1, '11-10 sp2 有 1 个生效中计划');
 alerts.length = 0;
 w.eval("stopSpacePlan('sp2')");
-ok(alerts.some(m => m.includes('生效中的售卖计划')), '档期内有生效计划 → 停用拦截');
+ok(alerts.length === 0 && w.eval('spaces["sp2"].status') === 'stopped', '第61轮：档期内有生效计划 → 级联停用（无拦截提示）');
+ok(w.eval('planRowStatuses[planRowStatuses.length - 1]') === 'stopped', '第61轮：生效中计划被级联停用');
 w.eval('timeFilter = null; planRows.pop(); planRowStatuses.pop(); stopSpacePlan("sp2")');
 
 // ===== 7. SU Tab 空间分组（第42轮：任何时刻只显唯一生效空间；第48轮：glm4 单空间恒显 sp1 四单元）=====

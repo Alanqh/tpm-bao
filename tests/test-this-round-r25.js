@@ -10,6 +10,7 @@ window.alert = m => alerts.push(String(m));
 window.confirm = () => true;
 const w = window;
 const d = w.document;
+w.__stopDelayOverride__ = 0; // 第61轮：停用改异步级联——测试走同步快路径
 let step = 0, fail = 0;
 function ok(cond, msg) { step++; if (!cond) { fail++; console.log('FAIL[' + step + '] ' + msg); } }
 

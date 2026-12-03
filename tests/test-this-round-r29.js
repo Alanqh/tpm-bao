@@ -53,10 +53,19 @@ ok(fields.includes('sp1') && fields.includes('GLM4·常规售卖空间') && fiel
 const dtRows = d.querySelectorAll('#spaceplan-detail-tbody tr');
 ok(dtRows.length === 5 && dtRows[0].textContent.includes('su-1') && dtRows[0].textContent.trim().endsWith('--') && dtRows[4].textContent.includes('su-4') && !dtRows[0].textContent.includes('pu-sp-'), '详情售卖单元清单（第59轮：5 单元=su-1 — 0维居首（组合序空串最前）+ cache su-5 + input×2 + output su-4 末行，无 pu-sp 编号）');
 
-// ===== 6. 停用拦截：空间内有生效中的售卖计划时不允许停用 =====
+// ===== 6. 停用语义（第61轮）：级联停用——不再拦截有生效计划的空间，confirm 两段式提示 =====
+w.__stopDelayOverride__ = 0; // 停用改异步级联，测试走同步快路径
+let confirmMsgs29 = [];
+w.confirm = m => { confirmMsgs29.push(String(m)); return false; }; // 先取 false：只验证文案，实际停用（sp1 级联会停掉 2 个计划，破坏后续断言）
 alerts.length = 0;
 w.eval("stopSpacePlan('sp1')");
-ok(alerts.some(m => m.includes('生效中的售卖计划')), 'sp1 有生效计划 → 停用被拦截：' + (alerts[0] || '(无提示)'));
+const stopMsg = confirmMsgs29[confirmMsgs29.length - 1] || '';
+ok(stopMsg.includes('停用后不可再发布'), '第61轮：停用 confirm 第 1 段=原提示（停用后不可再发布）');
+ok(stopMsg.includes('停用售卖空间会同时停用该空间下的所有售卖计划'), '第61轮：停用 confirm 第 2 段=级联停用提示');
+ok(stopMsg.includes('GLM4·常规售卖') && stopMsg.includes('GLM4·早鸟体验'), '第61轮：级联提示列出空间下 2 个售卖计划名');
+ok(w.eval('spaces["sp1"].status') === 'published', 'confirm 取消 → 状态不变（sp1 仍 published）');
+ok(alerts.length === 0, '第61轮：有生效计划不再 alert 拦截（旧「请先停用」链路已删）');
+w.confirm = () => true; // 恢复
 // 造一个无计划的新空间 sp2（第48轮：原双11空间已删，用新建空间演练停用/复制链路）
 w.eval('openSpacePlanModal()');
 const nb = d.querySelector('.sp-fn-check[data-fn="input"]');
