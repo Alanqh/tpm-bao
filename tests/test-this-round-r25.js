@@ -17,7 +17,7 @@ function ok(cond, msg) { step++; if (!cond) { fail++; console.log('FAIL[' + step
 w.eval('openDetailByCode("maas-online-text-glm4")');
 ok(w.eval('Object.keys(spaces).length') === 1, 'glm4 装载 1 个空间（第48轮：仅 sp1）');
 ok(w.eval('typeof spacePlans === "undefined" && typeof spacePlanStatuses === "undefined"'), 'spacePlans/spacePlanStatuses 实体已删（第38轮）');
-ok(w.eval('planRows.length') === 1 && w.eval('planRowStatuses[0]') === 'published', 'glm4 售卖计划 mock（单常规计划锁 sp1）');
+ok(w.eval('planRows.length') === 2 && w.eval('planRowStatuses[0]') === 'published', 'glm4 售卖计划 mock（常规+早鸟两计划，第60轮）');
 ok(w.eval('planRows.every(p => p.spaceKey && !p.fnSpaces)'), '售卖计划均带 spaceKey 且无 fnSpaces 字段');
 
 // ===== 2. effectiveSpaceAt 推导（第38轮：纯空间本体仲裁；第48轮：单空间无切换） =====

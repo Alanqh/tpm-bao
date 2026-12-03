@@ -22,16 +22,16 @@ ok(w.eval('typeof querySpaceAt') === 'undefined' && w.eval('typeof resetSpaceAt'
 
 // ===== 2. 初始列表：4 行（sp2×input + sp1×input/output/cache），9 列表头 =====
 const ths = d.querySelectorAll('#inner-tab-space thead th');
-ok(ths.length === 8 && ths[0].textContent.trim() === '售卖空间', '售卖空间表头 8 列（第57轮：操作列已删；售卖空间居首），实得 ' + ths.length);
+ok(ths.length === 9 && ths[0].textContent.trim() === '售卖空间', '售卖空间表头 9 列（第60轮：+时效状态），实得 ' + ths.length);
 let rows = dataRows();
 ok(rows.length === 4, 'glm4 初始 4 行（第59轮：sp1 四 fn 含—首行），实得 ' + rows.length);
 ok(rows[0].cells[0] && rows[0].cells[0].textContent.trim() === 'sp1' && rows[0].cells[0].rowSpan === 4, 'sp1 空间列 rowspan=4');
 // sp1 组内空 fn 首位（第59轮）+ 其余按创建序（fnDims 键序 input→output→cache）
-const fnOfRow = r => r.cells.length === 2 ? r.cells[0].textContent.trim() : r.cells[6].textContent.trim();
+const fnOfRow = r => r.cells.length === 2 ? r.cells[0].textContent.trim() : r.cells[7].textContent.trim();
 const fnsSp1 = [fnOfRow(rows[0]), fnOfRow(rows[1]), fnOfRow(rows[2]), fnOfRow(rows[3])];
 ok(fnsSp1.join(',') === '—,input,output,cache', 'sp1 四行=—首行+创建序 input→output→cache，实得 ' + fnsSp1.join(','));
 ok(!d.getElementById('space-tbody').textContent.includes('pu-sp-'), '第40轮：列表无 pu-sp 编号');
-ok(rows[0].cells.length === 8 && rows[1].cells.length === 2 && rows[2].cells.length === 2 && rows[3].cells.length === 2, 'sp1 首行 8 列带空间级列（第57轮：操作列已删）、三续行仅 fn/维度组合 2 列');
+ok(rows[0].cells.length === 9 && rows[1].cells.length === 2 && rows[2].cells.length === 2 && rows[3].cells.length === 2, 'sp1 首行 9 列带空间级列（第60轮）、三续行仅 fn/维度组合 2 列');
 ok(rows[0].textContent.includes('生效期内'), 'sp1 生效期内');
 
 // ===== 3. 仲裁（第38轮保留：priority 降序→seq 降序）走 timeFilter 变量 =====
@@ -119,7 +119,7 @@ ok(dataRows().length === 4, '清理后回到 4 行（第59轮四 fn 含—）');
 w.eval('backToList(); openDetailByCode("maas-product-vtpm-std")');
 rows = dataRows();
 ok(rows.length === 1 && rows[0].cells[0].textContent.trim() === 'sp1', 'vtpm 常驻空间单行');
-ok(rows[0].cells[6].textContent.trim() === '—', 'fn 空串单元 Function 列=—（不区分 function；第55轮 fn 列=cells[6]）');
+ok(rows[0].cells[7].textContent.trim() === '—', 'fn 空串单元 Function 列=—（不区分 function；第60轮 fn 列=cells[7]）');
 ok((d.getElementById('space-tbody').textContent.match(/未指定/g) || []).length === 0, '无「未指定」行');
 
 console.log('结果: ' + step + ' 通过, ' + fail + ' 失败');

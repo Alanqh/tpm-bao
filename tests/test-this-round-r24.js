@@ -31,7 +31,7 @@ ok(vis().sort().join(',') === 'su-1,su-2,su-3,su-4,su-5', '选 sp1 → 可见 5 
 ok(chk().length === 5, '首次渲染默认全选（5）');
 // 3. 时间范围软提示：计划时间超出 sp1 档期 → info 标红 + planTimeWithinSpace=false
 d.getElementById('plan-name').value = 'r38 锁空间计划';
-d.getElementById('plan-eff-start').value = '2026-11-12T00:00:00';
+d.getElementById('plan-eff-start').value = '2026-12-20T00:00:00';
 d.getElementById('plan-eff-end').value = '2028-12-15T00:00:00';
 sel.dispatchEvent(new w.Event('change', { bubbles: true }));
 ok(w.eval('planTimeWithinSpace()') === false, '时间超 sp1 档期 → false');
@@ -40,7 +40,7 @@ ok(d.getElementById('plan-space-info').className.includes('text-red-500'), '超�
 alerts.length = 0;
 w.eval('confirmPlanCreate()');
 ok(alerts.some(m => m.includes('生效范围')), '保存被拦截（时间超空间档期）: ' + (alerts[alerts.length-1] || '').slice(0, 30));
-ok(w.eval('planRows.length') === 1, '计划未保存（仍 1 个）');
+ok(w.eval('planRows.length') === 2, '计划未保存（仍 2 个，第60轮+早鸟计划）');
 // 5. 时间收回档期内 → 保存成功
 d.getElementById('plan-eff-end').value = '2027-10-31T00:00:00';
 w.eval('confirmPlanCreate()');
@@ -53,7 +53,7 @@ w.eval('openPlanCreatePage()');
 sel.value = 'sp1';
 sel.dispatchEvent(new w.Event('change', { bubbles: true }));
 d.getElementById('plan-name').value = 'r38 跨空间计划';
-d.getElementById('plan-eff-start').value = '2026-11-12T00:00:00';
+d.getElementById('plan-eff-start').value = '2026-12-20T00:00:00';
 d.getElementById('plan-eff-end').value = '2027-10-31T00:00:00';
 // 通过 DOM 注入一个非本空间单元勾选（绕过 UI 验证后端校验）
 const box = d.createElement('input');
@@ -76,7 +76,7 @@ ok(chk().sort().join(',') === 'su-1,su-2,su-3,su-4,su-5', '修改页回填原计
 // 8. 未选空间拦截（清空下拉）
 w.eval('openPlanCreatePage()');
 d.getElementById('plan-name').value = 'r38 无空间计划';
-d.getElementById('plan-eff-start').value = '2026-11-12T00:00:00';
+d.getElementById('plan-eff-start').value = '2026-12-20T00:00:00';
 d.getElementById('plan-eff-end').value = '2027-10-31T00:00:00';
 alerts.length = 0;
 w.eval('confirmPlanCreate()');

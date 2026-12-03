@@ -70,7 +70,7 @@ let tabTxt = w.document.getElementById('space-tbody').textContent;
 ok(tabTxt.includes('sp1') && !tabTxt.includes('sp2'), '列表展示 sp1（第48轮无 sp2）');
 ok(tabTxt.includes('GLM4·常规售卖空间'), '列表展示空间名称');
 const ths = w.document.querySelectorAll('#inner-tab-space thead th');
-ok(ths.length === 8, '售卖空间表头 8 列（第57轮：操作列已删），实得 ' + ths.length);
+ok(ths.length === 9, '售卖空间表头 9 列（第60轮：+时效状态），实得 ' + ths.length);
 // 时间旅行 11-15：档期徽标（sp1 生效期内）
 T.timeFilter = { point: '2026-11-15 12:00:00' };
 T.renderSpaceTab();
@@ -148,8 +148,8 @@ ok(p0.units.length === 5 && p0.units.every(u => T.saleUnits.find(s => s.id === u
 T.startEdit();
 T.openPlanCreatePage();
 w.document.getElementById('plan-name').value = '测试计划X';
-w.document.getElementById('plan-eff-start').value = '2026-11-12T00:00:00';
-w.document.getElementById('plan-eff-end').value = '2026-11-19T00:00:00';
+w.document.getElementById('plan-eff-start').value = '2026-12-20T00:00:00';
+w.document.getElementById('plan-eff-end').value = '2027-12-31T00:00:00';
 alerts.length = 0;
 T.confirmPlanCreate();
 ok(alerts.some(m => m.includes('请选择售卖空间')), '不选空间保存被拦截');
@@ -163,7 +163,7 @@ T.confirmPlanCreate();
 ok(alerts.some(m => m.includes('生效范围')), '时间超空间档期保存被拦截');
 ok(!T.planTimeWithinSpace(), 'planTimeWithinSpace 超界=false');
 // 时间收回档期内 → 保存成功（默认全勾 sp1 内单元 su-1~4）
-w.document.getElementById('plan-eff-end').value = '2026-11-19T00:00:00';
+w.document.getElementById('plan-eff-end').value = '2027-10-31T00:00:00';
 alerts.length = 0;
 T.confirmPlanCreate();
 const created = T.planRows[T.planRows.length - 1];

@@ -31,7 +31,9 @@ ok(!document.getElementById('su-create-btn'), 'su-create-btn 已删除');
 section('3. 计划状态三态');
 window.switchInnerTab('plan');
 const planBody = document.getElementById('plan-tbody').textContent;
-ok(planBody.includes('已发布') && !planBody.includes('生效中'), '计划列表状态=已发布（非生效中）: ' + (planBody.match(/待发布|已发布|已停用|生效中|已过期/g) || []).join(','));
+// 第60轮：新增时效状态列（已发布计划含 待生效/生效中/已失效 文本）——状态列本身仍=已发布
+const planStateCells = Array.from(document.querySelectorAll('#plan-tbody tr td:nth-child(2)')).map(td => td.textContent.trim());
+ok(planStateCells.length > 0 && planStateCells.every(t => t === '已发布'), '计划列表状态列=已发布（非生效中；第60轮时效状态独立成列）: ' + planStateCells.join(','));
 ok(!planBody.includes('已过期'), '无「已过期」状态');
 // 详情页状态徽标
 window.openPlanDetail(0);
