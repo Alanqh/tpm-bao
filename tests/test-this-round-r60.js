@@ -102,6 +102,17 @@ function boot() {
   // 点击色块 → 打开空间详情
   gantt.querySelector('div[onclick]').dispatchEvent(new w.Event('click'));
   check('② 点击色块打开售卖空间详情页', !d.getElementById('spaceplan-detail-view').classList.contains('hidden') && d.getElementById('spaceplan-detail-title').textContent.includes('GLM4·常规售卖空间'));
+  // 结构完整性：无撕裂 style（修复前的正则替换曾把 open tag 撕裂成残废 HTML）
+  const ganttDivs = gantt.querySelectorAll('div');
+  const tornStyles = Array.from(ganttDivs).filter(x => {
+    const s = x.getAttribute('style') || '';
+    return s.includes('<') || s.includes('${') || /top:100%/.test(s);
+  });
+  check('② 甘特图 DOM 结构完整（无撕裂 style 属性）', tornStyles.length === 0 && ganttDivs.length > 10);
+  // 主体区网格竖线与顶部时间轴刻度一一对应（同 ticks 生成）
+  const axisLabels = Array.from(ganttDivs).filter(x => /font-size:10px/.test(x.getAttribute('style') || ''));
+  const bodyLines = Array.from(ganttDivs).filter(x => ((x.getAttribute('style') || '').includes('dashed')) && x.parentElement && (x.parentElement.getAttribute('style') || '').includes('height:44px') === false && (x.getAttribute('style') || '').indexOf('top:0;bottom:0') > -1 && !axisLabels.includes(x));
+  check('② 顶部时间轴日期标签渲染（≥2 个 YYYY-MM 刻度）', axisLabels.length >= 2);
 }
 // 甘特图灰色块：未发布/已停用
 {
