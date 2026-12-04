@@ -105,7 +105,8 @@ const vRows = Array.from(d.querySelectorAll('#space-tbody tr'));
 ok(vRows.length === 4, 'vtpm 4 行（第60轮-fix3：sp1 常驻 + sp2~sp4 演示空间入列表保持与甘特图一致）');
 const vSp1 = vRows.find(r => r.cells[0].textContent.trim() === 'sp1');
 ok(vSp1 && vSp1.cells[7].textContent.includes('—'), 'Function 列显示 — 无 function；fix4 时效独立列后 fn=cells[7]）');
-ok(vRows.filter(r => r.cells[7] && r.cells[7].textContent.trim() === '未配置').length === 3, 'sp2~sp4 Function 列=未配置（fix3：空 fnDims 空间入列表；fix4 fn=cells[7]）');
+ok(vRows.filter(r => r.cells[7] && r.cells[7].textContent.trim() === '未配置').length === 2, 'sp2/sp3 Function 列=未配置（fix5：sp4 配置 500+×30天 不再未配置）');
+ok(vRows.find(r => r.cells[0].textContent.trim() === 'sp4').cells[7].textContent.trim() === '—', 'sp4（fix5 已配置 fn）Function 列=—');
 ok(w.eval('currentSpaceOfFn("")') === 'sp1', 'vtpm 当前 sp1');
 // 12. snapshot 链路（第38轮）：glm4 新建空间后返回列表再进入，spaces/spaceSeq 恢复
 w.eval('openDetailByCode("maas-online-text-glm4")');

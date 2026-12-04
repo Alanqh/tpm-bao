@@ -60,7 +60,8 @@ section('2. 售卖单元刊例价');
 window.switchInnerTab('saleunit');
 window.renderSaleUnits();
 const suRows = document.querySelectorAll('#saleunit-tbody tr');
-ok(suRows.length === evalInPage('saleUnits.length'), '售卖单元行数正确（' + suRows.length + '）');
+// fix5：SU Tab 只展示当前生效空间（sp1）内单元=3（std 现含 su-4@sp4 国庆档，当前未生效不展示）
+ok(suRows.length === evalInPage('saleUnits.filter(u => u.spaceKey === effectiveSpaceAtAll(new Date().toISOString().slice(0,19).replace(\"T\",\" \"))).length'), '售卖单元行数正确（当前生效空间内）: ' + suRows.length);
 // std：su-1 关联 .30d（defaultPlan[0] chargeCodes su-1 → 0.0084）
 const su1Row = Array.from(suRows).find(r => r.textContent.includes('su-1'));
 ok(su1Row.textContent.includes('0.0084'), 'su-1 刊例价来自关联计费项（0.0084）');

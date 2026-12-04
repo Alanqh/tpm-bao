@@ -65,7 +65,7 @@ function boot() {
 // ===== ③ 四商品 mock 自洽（纯叉乘口径）+ 单元数 =====
 {
   const dom = boot(); const { window } = dom;
-  const expects = { 'maas-product-vtpm-std': 3, 'maas-product-vtpm-pro': 4, 'maas-product-vtpm-pre': 3, 'maas-online-text-glm4': 5 };
+  const expects = { 'maas-product-vtpm-std': 4, 'maas-product-vtpm-pro': 4, 'maas-product-vtpm-pre': 3, 'maas-online-text-glm4': 5 }; // fix5：std +su-4（sp4 国庆档 500+×30天）
   const spaceCounts = { 'maas-product-vtpm-std': 4, 'maas-product-vtpm-pro': 1, 'maas-product-vtpm-pre': 1, 'maas-online-text-glm4': 1 }; // 第60轮-fix2：std 加 sp2~sp4 演示空间
   Object.keys(expects).forEach(code => {
     window.eval(`openDetailByCode('${code}')`);
