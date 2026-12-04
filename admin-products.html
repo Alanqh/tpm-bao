@@ -365,7 +365,7 @@
                 <span class="text-slate-500">横轴=时间 · 纵轴=优先级 · 顶部泳道=当前应用 · <span class="inline-block w-3 h-3 rounded bg-violet-500 align-[-2px]"></span> 已发布 · <span class="inline-block w-3 h-3 rounded bg-slate-300 align-[-2px]"></span> 未发布或已停用</span>
               </div>
               <div class="overflow-x-auto">
-                <div id="space-gantt" class="min-w-[900px]"></div>
+                <div id="space-gantt"></div>
               </div>
             </div>
           </div>
@@ -1030,11 +1030,12 @@
     // 售卖单元（第20轮：fn=function（空=显示 —）、spaceKey=归属售卖空间、dim/measure=维度组合（不含 function）；确认后只增不减）
     const defaultSaleUnits = {
       // 第48轮：组合=每维度勾选度量的纯笛卡尔积（不生成度量值为空的组合）；每商品一个空间、少量单元
-      // std：量[1～100] × 周期[30/60/90天] = 3
+      // std：量[1～100] × 周期[30/60/90天] = 3（sp1）+ 国庆档 su-4（sp4：500+ × 30天，fix5 参与仲裁演示）
       'maas-product-vtpm-std': [
         { id: 'su-1', fn: '', spaceKey: 'sp1', dim: '购买量区间 + 购买周期', measure: '1～100 + 30天' },
         { id: 'su-2', fn: '', spaceKey: 'sp1', dim: '购买量区间 + 购买周期', measure: '1～100 + 60天' },
-        { id: 'su-3', fn: '', spaceKey: 'sp1', dim: '购买量区间 + 购买周期', measure: '1～100 + 90天' }
+        { id: 'su-3', fn: '', spaceKey: 'sp1', dim: '购买量区间 + 购买周期', measure: '1～100 + 90天' },
+        { id: 'su-4', fn: '', spaceKey: 'sp4', dim: '购买量区间 + 购买周期', measure: '500+ + 30天' }
       ],
       // pro：量[1～100, 500+] × 周期[30天, 90天] = 4
       'maas-product-vtpm-pro': [
@@ -1074,7 +1075,7 @@
         'sp1': { seq: 1, name: '标准·常驻售卖空间', priority: 100, effStart: '2026-10-01 00:00:00', effEnd: '2027-11-01 00:00:00', status: 'published', effStatus: '生效中', fnDims: { '': ['购买量区间', '购买周期'] }, fnMeasures: { '': { '购买量区间': ['1～100'], '购买周期': ['30天', '60天', '90天'] } } },
         'sp2': { seq: 2, name: '标准·双十一直播档（已停用）', priority: 300, effStart: '2026-11-01 00:00:00', effEnd: '2026-11-15 00:00:00', status: 'stopped', fnDims: {}, fnMeasures: {} },
         'sp3': { seq: 3, name: '标准·618大促档（排期中）', priority: 60, effStart: '2027-05-20 00:00:00', effEnd: '2027-06-20 00:00:00', status: 'pending_publish', fnDims: {}, fnMeasures: {} },
-        'sp4': { seq: 4, name: '标准·国庆大促档（已排期待生效）', priority: 150, effStart: '2027-09-25 00:00:00', effEnd: '2027-10-10 00:00:00', status: 'published', effStatus: '待生效', fnDims: {}, fnMeasures: {} }
+        'sp4': { seq: 4, name: '标准·国庆大促档', priority: 150, effStart: '2026-12-20 00:00:00', effEnd: '2026-12-31 00:00:00', status: 'published', effStatus: '待生效', fnDims: { '': ['购买量区间', '购买周期'] }, fnMeasures: { '': { '购买量区间': ['500+'], '购买周期': ['30天'] } } }
       },
       'maas-product-vtpm-pro': {
         'sp1': { seq: 1, name: '专业·常驻售卖空间', priority: 100, effStart: '2026-10-01 00:00:00', effEnd: '2027-11-01 00:00:00', status: 'published', effStatus: '生效中', fnDims: { '': ['购买量区间', '购买周期'] }, fnMeasures: { '': { '购买量区间': ['1～100', '500+'], '购买周期': ['30天', '90天'] } } }
@@ -2229,42 +2230,85 @@
           </div>`;
         }).join('');
         return `<div style="position:relative;height:${rowH}px;border-bottom:1px dashed #f1f5f9;">
-          <div style="position:absolute;left:0;top:50%;transform:translateY(-50%);width:100px;text-align:right;margin-left:-110px;font-size:11px;color:#475569;font-weight:600;">${p}</div>
           ${bars}</div>`;
       }).join('');
       // now 线
       const nowPct = pct(Date.now());
       const nowLine = `<div style="position:absolute;left:${nowPct}%;top:0;bottom:0;border-left:2px solid #f43f5e;z-index:5;"></div>
         <div style="position:absolute;left:${nowPct}%;top:-4px;transform:translateX(-50%);font-size:9px;color:#f43f5e;background:#fff1f2;padding:0 3px;border-radius:3px;">当前</div>`;
-      // 第60轮-fix3：顶部「当前应用」泳道行——把仲裁胜出的生效空间定位到泳道（绿块），直观看到当前到底应用了哪个空间
-      const champKeys = Array.from(champSet).sort();
-      const activeRowHtml = `<div style="position:relative;height:40px;background:#f0fdf4;border:1px dashed #bbf7d0;border-radius:8px;margin-bottom:10px;">
-        <div style="position:absolute;left:0;top:50%;transform:translateY(-50%);width:100px;text-align:right;margin-left:-110px;font-size:11px;color:#15803d;font-weight:600;">当前应用</div>
-        ${champKeys.length ? champKeys.map(k => {
-          const sp = spaces[k];
-          const s = pct(toMs(sp.effStart)), e = pct(toMs(sp.effEnd));
-          const w = Math.max(e - s, 0.8);
-          return `<div title="${k} ${sp.name || ''}｜已发布·生效中｜当前时刻仲裁胜出" onclick="showSpaceBarCard(event, '${k}')"
-            style="position:absolute;left:${s}%;width:${w}%;top:7px;height:26px;border-radius:6px;cursor:pointer;background:linear-gradient(90deg,#4ade80,#22c55e);box-shadow:0 0 0 2px #f0fdf4, 0 1px 4px rgba(34,197,94,.4);display:flex;align-items:center;padding:0 6px;overflow:hidden;">
-            <span style="font-size:10px;color:#fff;font-weight:600;white-space:nowrap;">${k} ${sp.name || ''}</span>
-          </div>`;
-        }).join('') : '<div style="position:absolute;left:0;top:50%;transform:translateY(-50%);padding-left:6px;font-size:11px;color:#86efac;">—（无生效空间）</div>'}
+      // fix5：时间轴可滑动——横向滚动布局：左列标签固定（sticky），主体区 min-width 按档期跨度自适应
+      // 时间轴范围：覆盖档期 ±30 天窗口（不再钳制宽度，整条线在滚动区内平铺），避免长档期被压扁
+      const scrollSpan = span; // 滚动区内容总时长（与坐标一致）
+      const spanDays = Math.round(scrollSpan / 864e5);
+      const minW = Math.max(760, Math.min(2400, spanDays * 22)); // 每天约 22px，钳制 760~2400px
+      // 月份刻度：压缩月份合并显示（跨度>5 年时降为年份刻度）
+      const yearOnly = spanDays > 365 * 5;
+      // fix5：泳道时间线——沿整个时间轴扫描月份采样点，按仲裁口径（fnDims 参与方）计算每段「当前应用」冠军，
+      // 相邻采样点冠军相同的合并为一段绿条；无冠军时段留空。点击绿条弹信息卡
+      const samplePts = [];
+      {
+        let t = ms0;
+        const stepMs = Math.max(864e5, scrollSpan / 400); // 1 天步长（超长跨度保底 ~400 段采样），段边界误差 ≤1 天
+        while (t <= ms1) { samplePts.push(t); t += stepMs; }
+        samplePts.push(ms1);
+      }
+      const toLocalStr = ms => { const dt = new Date(ms); return dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0') + '-' + String(dt.getDate()).padStart(2, '0') + ' 00:00:00'; };
+      const segs = []; // { key, from, to }
+      samplePts.forEach((ms, i) => {
+        const t = toLocalStr(ms);
+        // 该时刻（fnDims 参与方）的仲裁冠军：published ∧ 档期内，按优先级→seq 取最高
+        const cands = Object.keys(spaces).filter(k => Object.keys(spaces[k].fnDims || {}).length > 0 && spaceActiveAt(spaces[k], t));
+        const champ = cands.sort((a, b) => ((spaces[b].priority || 0) - (spaces[a].priority || 0)) || ((spaces[b].seq || 0) - (spaces[a].seq || 0)))[0] || '';
+        const last = segs[segs.length - 1];
+        if (last && last.key === champ) { last.to = ms; return; }
+        // 段断裂：无冠军→记录空段占位（渲染时留空）；冠军变化→新段
+        segs.push({ key: champ, from: i === 0 ? ms0 : samplePts[i - 1], to: ms });
+      });
+      const nowMs = Date.now();
+      const swimSegsHtml = segs.filter(sg => sg.key).map(sg => {
+        const sp = spaces[sg.key];
+        // 段区间钳制到该空间实际档期（去掉窗口 padding 带来的虚边）
+        const fromMs = Math.max(sg.from, toMs(sp.effStart));
+        const toEndMs = Math.min(sg.to, toMs(sp.effEnd));
+        const s = pct(fromMs), e = pct(toEndMs);
+        const w = Math.max(e - s, 0.6);
+        const st = nowMs >= fromMs && nowMs <= toEndMs; // 「当前」标只打 now 落在的段
+        return `<div title="${sg.key} ${sp.name || ''}｜当前应用时段：${toLocalStr(fromMs).slice(0, 10)} ~ ${toLocalStr(toEndMs).slice(0, 10)}${st ? '（当前时刻生效）' : ''}"
+          onclick="showSpaceBarCard(event, '${sg.key}')"
+          style="position:absolute;left:${s}%;width:${w}%;top:7px;height:26px;border-radius:6px;cursor:pointer;background:linear-gradient(90deg,#4ade80,#22c55e);box-shadow:0 0 0 2px #f0fdf4, 0 1px 4px rgba(34,197,94,.4);display:flex;align-items:center;padding:0 6px;overflow:hidden;">
+          <span style="font-size:10px;color:#fff;font-weight:600;white-space:nowrap;">${sg.key} ${sp.name || ''}</span>
+          ${st ? '<span style="margin-left:auto;font-size:9px;color:#22c55e;background:#fff;border-radius:4px;padding:0 3px;line-height:14px;">当前</span>' : ''}
+        </div>`;
+      }).join('');
+      const activeRowHtml = `<div style="position:relative;height:40px;background:#f0fdf4;border:1px dashed #bbf7d0;border-radius:8px;">
+        ${swimSegsHtml || '<div style="position:absolute;left:0;top:50%;transform:translateY(-50%);padding-left:6px;font-size:11px;color:#86efac;">—（无生效空间）</div>'}
       </div>`;
-      // 底部时间轴（fix3：从顶部移到底部，更符合甘特图惯例）
+      // 底部时间轴（fix3：从顶部移到底部，更符合甘特图惯例；fix5：位于滚动区内）
       const axisRow = `<div style="position:relative;height:30px;margin-top:2px;">${gridHtml.replace(/top:100%/g, 'top:2px')}</div>`;
-      // 组装（fix3）：左侧标签列 + 当前应用泳道 + 主体区（色块+网格+now 线）+ 底部时间轴
+      // 组装（fix5：时间轴可滑动）：外层横向滚动容器；左列（泳道标签+优先级行+时间轴标签）sticky 固定不滚
       wrap.innerHTML = `
-        <div style="padding-left:110px;position:relative;">
-          ${activeRowHtml}
-          <div style="position:relative;border-top:1px solid #e2e8f0;">
-            <div style="position:relative;">
-              ${barsHtml}
-              ${gridLinesHtml}
-              ${nowLine}
+        <div style="display:flex;align-items:stretch;border:1px solid #e2e8f0;border-radius:10px;overflow:hidden;">
+          <div style="flex:0 0 112px;background:#f8fafc;border-right:1px solid #e2e8f0;z-index:6">
+            <div style="height:40px;display:flex;align-items:center;justify-content:flex-end;padding-right:10px;font-size:11px;color:#15803d;font-weight:600;">当前应用</div>
+            <div style="border-top:1px solid #e2e8f0;">
+              ${prios.map(p => `<div style="height:${rowH}px;display:flex;align-items:center;justify-content:flex-end;padding-right:10px;font-size:11px;color:#475569;font-weight:600;">${p}</div>`).join('')}
+            </div>
+            <div style="height:32px;border-top:1px solid #e2e8f0;"></div>
+          </div>
+          <div style="flex:1;overflow-x:auto;">
+            <div style="position:relative;min-width:${minW}px;">
+              ${activeRowHtml}
+              <div style="position:relative;border-top:1px solid #e2e8f0;">
+                <div style="position:relative;">
+                  ${barsHtml}
+                  ${gridLinesHtml}
+                  ${nowLine}
+                </div>
+              </div>
+              ${axisRow}
+              <div style="height:8px;"></div>
             </div>
           </div>
-          ${axisRow}
-          <div style="height:8px;"></div>
         </div>`;
     }
     // 第60轮-fix2：甘特色块点击 → 悬浮信息卡（不直接跳详情页；卡内提供「查看详情」入口）
@@ -2280,31 +2324,34 @@
           : sp.effStatus === '生效中' ? '<span class="badge bg-green-100 text-green-700">生效中</span>'
           : '<span class="badge bg-slate-100 text-slate-500">已失效</span>')
         : '-';
-      const fns = Object.keys(sp.fnDims || {});
+      // fix5：卡片精简——只展示 ID+名称、状态（+时效）、生效范围；悬浮在色块附近（默认色块上方，越界下移）
       const card = document.createElement('div');
       card.id = 'space-bar-card';
-      card.style.cssText = 'position:absolute;z-index:30;width:280px;background:#fff;border:1px solid #e2e8f0;border-radius:10px;box-shadow:0 10px 30px rgba(15,23,42,.16);padding:14px;text-align:left;';
+      card.style.cssText = 'position:absolute;z-index:30;width:240px;background:#fff;border:1px solid #e2e8f0;border-radius:10px;box-shadow:0 10px 30px rgba(15,23,42,.16);padding:12px;text-align:left;';
       card.innerHTML = `
-        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
-          <span style="font-size:11px;color:#94a3b8;">售卖空间</span>
-          <button type="button" onclick="closeSpaceBarCard()" style="border:none;background:none;cursor:pointer;color:#94a3b8;font-size:12px;line-height:1;padding:2px;">✕</button>
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
+          <span style="font-family:ui-monospace,monospace;font-size:12px;font-weight:600;color:#0f172a;">${k}</span>
+          <span class="badge ${meta.cls}" style="font-size:10px;">${meta.text}</span>
         </div>
-        <p style="font-size:14px;font-weight:600;color:#0f172a;margin:0 0 2px;">${sp.name || '—'}</p>
-        <p style="font-size:11px;color:#64748b;margin:0 0 10px;"><span style="font-family:ui-monospace,monospace;">${k}</span> · 优先级 ${sp.priority ?? '—'} · <span class="badge ${meta.cls}">${meta.text}</span></p>
-        <div style="display:grid;grid-template-columns:auto 1fr;gap:4px 10px;font-size:11px;color:#334155;margin-bottom:10px;">
-          <span style="color:#94a3b8;">时效状态</span><span>${effSt}</span>
-          <span style="color:#94a3b8;">档期</span><span style="font-family:ui-monospace,monospace;">${sp.effStart} ~ ${sp.effEnd}</span>
-          <span style="color:#94a3b8;">Function</span><span>${fns.length ? fns.map(f => (f || '—') + '（' + ((sp.fnDims || {})[f] || []).length + ' 维度）').join('、') : '<span style="color:#94a3b8;">未配置（演示空间）</span>'}</span>
-          <span style="color:#94a3b8;">售卖单元</span><span>${(saleUnits || []).filter(u => u.spaceKey === k).length} 个</span>
+        <p style="font-size:13px;font-weight:600;color:#334155;margin:0 0 6px;">${sp.name || '—'}</p>
+        <div style="display:flex;align-items:center;gap:6px;font-size:11px;color:#64748b;margin-bottom:6px;">
+          <span style="color:#94a3b8;">时效</span>${effSt}
         </div>
-        <button type="button" onclick="openSpacePlanDetail('${k}')" style="width:100%;border:none;border-radius:7px;background:#7c3aed;color:#fff;font-size:12px;font-weight:500;padding:7px 0;cursor:pointer;">查看售卖空间详情</button>`;
-      host.appendChild(card);
-      // 定位：以点击坐标相对 host 放置；右/下越界回折
-      const rect = host.getBoundingClientRect();
-      const margin = 12;
-      let x = ev.clientX - rect.left + margin;
-      let y = ev.clientY - rect.top - 20;
-      if (x + 280 + margin > rect.width) x = Math.max(margin, rect.width - 280 - margin);
+        <div style="font-size:11px;color:#334155;">
+          <span style="color:#94a3b8;margin-right:6px;">生效范围</span><span style="font-family:ui-monospace,monospace;">${sp.effStart} ~ ${sp.effEnd}</span>
+        </div>`;
+      // 定位（fix5）：挂在点击的色块（target）父级定位——卡片出现在色块正上方，右/上越界回折
+      const anchor = (ev && ev.currentTarget) || host;
+      const anchorHost = anchor.closest('div') && host.contains(anchor.closest('div')) ? host : host;
+      anchorHost.appendChild(card);
+      const rect = anchorHost.getBoundingClientRect();
+      const ar = anchor.getBoundingClientRect();
+      const margin = 10;
+      let x = ar.left - rect.left + ar.width / 2 - 240 / 2; // 色块水平居中
+      if (x + 240 + margin > rect.width) x = Math.max(margin, rect.width - 240 - margin);
+      if (x < margin) x = margin;
+      let y = ar.top - rect.top - card.offsetHeight - 8; // 色块上方
+      if (y < margin) y = ar.bottom - rect.top + 8; // 上方放不下 → 色块下方
       if (y + card.offsetHeight + margin > rect.height) y = Math.max(margin, rect.height - card.offsetHeight - margin);
       card.style.left = x + 'px';
       card.style.top = y + 'px';
