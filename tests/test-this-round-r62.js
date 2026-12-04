@@ -1,122 +1,213 @@
-// 第62轮测试：工作组管理页增强——Serverless 模型列表配置（未启用/全部/部分）
-// + 生效模型列表（场景③：vTPM 包覆盖模型 ∪ Serverless 模型；同模型 vTPM 优先）+ 创建弹窗三态
+// 第62轮测试：后台账户详情页 › 工作组 Tab
+// 覆盖：账户详情页结构 / Tab 行 / 工作组列表 / code 校验 / 创建弹窗 / 编辑页（仅 fallback）
+// 跑法：node tests/test-this-round-r62.js
 const { JSDOM, VirtualConsole } = require('jsdom');
 const fs = require('fs');
 const path = require('path');
-const html = fs.readFileSync(path.join(__dirname, '../prototype/admin-workgroups.html'), 'utf8');
+const FILE = path.join(__dirname, '..', 'prototype', 'admin-workgroups.html');
+const html = fs.readFileSync(FILE, 'utf8');
 
 let pass = 0, fail = 0;
-const check = (name, cond) => { if (cond) { pass++; console.log('  ✓ ' + name); } else { fail++; console.log('  ✗ ' + name); } };
-function section(t) { console.log('\n== ' + t + ' =='); }
-function boot() {
-  const vc = new VirtualConsole(); vc.on('jsdomError', () => {});
-  const dom = new JSDOM(html, { runScripts: 'dangerously', url: 'http://localhost/', virtualConsole: vc, pretendToBeVisual: true });
-  dom.window.alert = () => {}; dom.window.confirm = () => true;
-  return dom;
+const failures = [];
+function ok(name, cond, extra) {
+  if (cond) { pass++; console.log('  ✓ ' + name); }
+  else { fail++; failures.push(name + (extra ? ' — ' + extra : '')); console.log('  ✗ ' + name + (extra ? ' — ' + extra : '')); }
 }
+function eq(name, actual, expected) {
+  ok(name, actual === expected, 'got ' + JSON.stringify(actual) + ', want ' + JSON.stringify(expected));
+}
+function section(t) { console.log('\n== ' + t + ' =='); }
 
-section('页面加载与语法');
-const dom = boot();
-const w = dom.window;
-check('JS 无语法错误，页面可加载', !!w.document);
+const vc = new VirtualConsole();
+vc.on('jsdomError', () => {});
+const dom = new JSDOM(html, { runScripts: 'dangerously', virtualConsole: vc, url: 'https://alanqh.github.io/tpm-bao/admin-workgroups.html', pretendToBeVisual: true });
+const { window } = dom;
+const doc = window.document;
+const $ = id => doc.getElementById(id);
 
-section('列表视图：Serverless 模型列表列');
-// 选择 subject 智象科技
-w.document.getElementById('wg-subject-select').value = 'sub_3x9a2b1c';
-w.onSubjectFilterChange();
-const tbody1 = w.document.getElementById('wg-tbody').innerHTML;
-check('default 组（partial 1 个模型）显示「1 个模型」', tbody1.includes('1 个模型') && tbody1.includes('/proj-alpha/deepseek-v4.1'));
-check('wg-marketing（all）显示「全部模型」', tbody1.includes('全部模型'));
-check('wg-research（none）显示「未启用（空）」', tbody1.includes('未启用（空）'));
-check('使用场景说明卡渲染（场景①②③）', w.document.body.innerHTML.includes('场景 ① 请求未指定工作组') && w.document.body.innerHTML.includes('场景 ② 指定工作组 + playground_name') && w.document.body.innerHTML.includes('场景 ③ 仅指定工作组'));
+const alerts = [];
+window.alert = msg => alerts.push(String(msg));
+window.confirm = () => true;
 
-section('详情视图：Serverless 模型列表配置卡');
-const subj = w.eval('subjects');
-const mkt = subj['sub_3x9a2b1c'].workgroups.find(x => x.code === 'wg-marketing');
-w.openWgDetail(mkt.id);
-let slBox = w.document.getElementById('wg-sl-config-box').innerHTML;
-check('wg-marketing 显示「全部模型」配置', slBox.includes('全部模型') && slBox.includes('平台全部 Serverless 模型'));
-// 生效模型列表：all → 模型池 4 个（vTPM glm-4 已在池内，不新增行）
-const effRows1 = w.document.getElementById('wg-eff-tbody').querySelectorAll('tr');
-check('生效模型列表 = 全模型池 ∪ vTPM 模型（4 行，glm-4 重合）', effRows1.length === 4);
-const glm4Row = Array.from(effRows1).find(tr => tr.textContent.includes('/proj-alpha/glm-4'));
-check('glm-4 同模型 vTPM 优先', glm4Row && glm4Row.textContent.includes('vTPM 包') && glm4Row.textContent.includes('vTPM 包 × 1'));
-check('glm-4 超量行为 = 超量路由 Serverless（按量计费）', glm4Row && glm4Row.textContent.includes('超量路由 Serverless（按量计费）'));
+// const/let 声明不会挂到 window 上（只有 function 声明会），用 eval 取全局词法绑定
+const G = expr => window.eval(expr);
+const wgs = () => G('workgroups');
 
-section('详情视图：default（partial）与 research（none）');
-const dflt = subj['sub_3x9a2b1c'].workgroups.find(x => x.code === 'default');
-w.openWgDetail(dflt.id);
-slBox = w.document.getElementById('wg-sl-config-box').innerHTML;
-check('default 显示「部分模型（1/4）」', slBox.includes('部分模型（1/4）'));
-let effRows2 = w.document.getElementById('wg-eff-tbody').querySelectorAll('tr');
-check('default 生效模型 = vTPM deepseek ∪ Serverless deepseek = 1 行', effRows2.length === 1);
-const dsRow = effRows2[0];
-check('deepseek vTPM 优先（default 为超量限流口径 → 429）', dsRow && dsRow.textContent.includes('vTPM 包') && dsRow.textContent.includes('超量限流（429）'));
+section('1. 页面基础结构');
+eq('页面标题', doc.title, '后台-账户详情-工作组');
+ok('jsdom 执行 JS 无异常，workgroups 存在', Array.isArray(wgs()));
+ok('原型导航存在', !!doc.querySelector('.switcher-tab'));
+const navLinks = [...doc.querySelectorAll('.switcher-tab')].map(a => a.textContent.trim());
+ok('导航含工作组自身入口', navLinks.some(t => t.includes('工作组')), navLinks.join(' | '));
+ok('导航自身标记 active', !!doc.querySelector('.switcher-tab.active'));
 
-const rnd = subj['sub_3x9a2b1c'].workgroups.find(x => x.code === 'wg-research');
-w.openWgDetail(rnd.id);
-slBox = w.document.getElementById('wg-sl-config-box').innerHTML;
-check('research 显示「未启用（空）」', slBox.includes('未启用（空）'));
-effRows2 = w.document.getElementById('wg-eff-tbody').querySelectorAll('tr');
-check('research 无生效 vTPM、SL 为空 → 暂无生效模型', effRows2.length === 1 && effRows2[0].textContent.includes('暂无生效模型'));
+section('2. 账户详情页头部');
+ok('账户ID 展示正确', doc.body.textContent.includes('d7g9059719ns73b5t5d0'));
+ok('账户名称展示 个人', doc.body.textContent.includes('账户名称') && doc.body.textContent.includes('个人'));
+ok('账户状态 pill 存在', !!$('acc-status-pill'));
+eq('账户状态初始为启用', $('acc-status-pill').textContent.trim(), '启用');
+ok('账户状态开关存在', !!$('acc-status-toggle'));
+ok('品牌字标 硅基流动', doc.body.textContent.includes('硅基流动'));
+ok('无 SF 方块假 logo 残留', !doc.body.textContent.includes('SF'));
 
-section('修改模型列表弹窗');
-// default 不允许修改（先重开弹窗读提示）
-w.openWgDetail(dflt.id);
-w.openSlEditModal();
-let errEl = w.document.getElementById('sl-edit-error');
-check('default 弹窗提示不可修改', !errEl.classList.contains('hidden') && errEl.textContent.includes('default'));
-w.confirmSlEdit();
-check('default 保存被拦截（slMode 不变）', subj['sub_3x9a2b1c'].workgroups.find(x => x.code === 'default').slMode === 'partial');
+section('3. Tab 行');
+const tabs = [...doc.querySelectorAll('.acc-tab')];
+eq('Tab 数量 8 个', tabs.length, 8);
+const tabTexts = tabs.map(t => t.textContent.replace(/\s+/g, ''));
+['基础信息', '财务信息', '费用明细', '用量信息', '钱包操作', '特殊Ratelimit配置', '用量等级', '工作组']
+  .forEach(name => ok('含 Tab「' + name + '」', tabTexts.includes(name), tabTexts.join(' | ')));
+eq('默认只有 1 个 active', tabs.filter(t => t.classList.contains('active')).length, 1);
+ok('active 的是工作组 Tab', $('tab-wg').classList.contains('active'));
 
-// wg-research: 改为部分模型并勾选 2 个
-w.openWgDetail(rnd.id);
-w.openSlEditModal();
-w.eval(`document.querySelector('input[name="sl-edit-mode"][value="partial"]').checked = true; onSlModeRadioChange();
-  document.querySelector('input[name="sl-edit-res"][value="/proj-alpha/deepseek-v4.1"]').checked = true;
-  document.querySelector('input[name="sl-edit-res"][value="/proj-beta/kimi-k2"]').checked = true;`);
-w.confirmSlEdit();
-check('research 保存为 partial（2 个模型）', rnd.slMode === 'partial' && rnd.slModels.length === 2 && rnd.slModels.includes('/proj-beta/kimi-k2'));
-let effRows3 = w.document.getElementById('wg-eff-tbody').querySelectorAll('tr');
-check('research 生效模型列表刷新为 2 行（纯 Serverless）', effRows3.length === 2 && Array.from(effRows3).every(tr => tr.textContent.includes('Serverless（无 vTPM 覆盖）')));
+section('4. 工作组列表');
+const rows = () => [...$('wg-tbody').querySelectorAll('tr')];
+eq('初始 3 行数据', rows().length, 3);
+const codes = wgs().map(w => w.code);
+ok('所有 code 以 wg 开头', codes.every(c => /^wg/.test(c)), codes.join(','));
+ok('实体 ID 均以 wg_ 开头', wgs().every(w => /^wg_/.test(w.id)));
+eq('列表表头 5 列', doc.querySelectorAll('thead th').length, 5);
+const thTexts = [...doc.querySelectorAll('thead th')].map(t => t.textContent.trim());
+['实体 ID', 'code', 'Fallback 到 Serverless', '创建时间', '操作']
+  .forEach(name => ok('含表头「' + name + '」', thTexts.includes(name), thTexts.join(' | ')));
+ok('fallback 有开启状态行', $('wg-tbody').innerHTML.includes('开启'));
+ok('fallback 有关闭状态行', $('wg-tbody').innerHTML.includes('关闭'));
+ok('空态默认隐藏', $('wg-empty').classList.contains('hidden'));
+ok('列表区有创建工作组按钮', /创建工作组/.test($('wg-list-view').textContent));
+ok('code 列可点击进入编辑', /openEdit\(/.test($('wg-tbody').innerHTML));
 
-// 校验：partial 未勾选任何模型 → 报错
-w.openSlEditModal();
-w.eval(`document.querySelector('input[name="sl-edit-mode"][value="partial"]').checked = true; onSlModeRadioChange();
-  document.querySelectorAll('input[name="sl-edit-res"]').forEach(cb => cb.checked = false);`);
-w.confirmSlEdit();
-check('partial 零勾选被拦截', !w.document.getElementById('sl-edit-error').classList.contains('hidden') && rnd.slModels.length === 2);
+section('5. code 校验 validateCode');
+const v = window.validateCode;
+eq('空值报错', v(''), '请填写工作组 code。');
+eq('全空白报错', v('   '), '请填写工作组 code。');
+eq('大写报错', v('WG-foo'), 'code 只能使用小写字母。');
+eq('不以 wg 开头报错', v('test-foo'), 'code 必须以 wg 开头。');
+eq('含下划线报错', v('wg_foo'), 'code 只能包含小写字母、数字和连字符。');
+eq('含空格报错', v('wg fo'), 'code 只能包含小写字母、数字和连字符。');
+eq('仅 wg 报错', v('wg'), 'code 在 wg 之后至少需要 1 个字符。');
+eq('连字符结尾报错', v('wg-foo-'), 'code 不能以连字符结尾。');
+eq('超长报错', v('wg-' + 'a'.repeat(31)), 'code 不能超过 32 个字符。');
+eq('合法 wg-marketing', v('wg-marketing'), null);
+eq('合法 wg123', v('wg123'), null);
+eq('合法恰 32 字符', v('wg' + 'a'.repeat(30)), null);
+eq('前后空格 trim 后合法', v('  wg-abc  '), null);
 
-section('创建工作组：Serverless 模型列表三态');
-w.backToList();
-w.openCreateWgModal();
-check('创建弹窗含 Serverless 模型列表三态', !!w.document.querySelector('input[name="create-wg-slmode"][value="none"]') && !!w.document.querySelector('input[name="create-wg-slmode"][value="all"]') && !!w.document.querySelector('input[name="create-wg-slmode"][value="partial"]'));
-w.eval(`document.getElementById('create-wg-code').value = 'wg-test-sl';
-  document.getElementById('create-wg-note').value = '测试';
-  document.querySelector('input[name="create-wg-route"][value="limit"]').checked = true;
-  document.querySelector('input[name="create-wg-slmode"][value="all"]').checked = true;`);
-w.confirmCreateWg();
-const created = subj['sub_3x9a2b1c'].workgroups.find(x => x.code === 'wg-test-sl');
-check('新建组 slMode=all 落库', !!created && created.slMode === 'all' && Array.isArray(created.slModels) && created.slModels.length === 0);
+section('6. 创建弹窗');
+const modal = $('modal-create-wg');
+ok('弹窗初始隐藏', modal.classList.contains('hidden'));
+window.openCreateWgModal();
+ok('打开后移除 hidden', !modal.classList.contains('hidden'));
+ok('打开后加 flex', modal.classList.contains('flex'));
+eq('code 输入框清空', $('create-code').value, '');
+eq('fallback 默认开启', $('create-fallback').checked, true);
+ok('fallback 文案同步为开启', $('create-fallback-text').textContent.includes('开启'));
+$('create-fallback').checked = false;
+window.syncCreateFallbackText();
+ok('fallback 文案同步为关闭', $('create-fallback-text').textContent.includes('关闭'));
+ok('错误提示初始隐藏', $('create-error').classList.contains('hidden'));
 
-section('解绑联动刷新');
-w.openWgDetail(created.id);
-// 手动塞一个 vTPM 资源再解绑，验证生效模型表联动
-w.eval(`subjects['sub_3x9a2b1c'].workgroups.find(x => x.id === '${created.id}').resources.push({ type: 'vtpm', id: 'P999', name: 'test', model: '/proj-alpha/glm-4', spec: 's', period: 'p', status: '生效中', statusCls: 'x' });
-  openWgDetail('${created.id}');`);
-let effBefore = w.document.getElementById('wg-eff-tbody').querySelectorAll('tr').length;
-check('all + vTPM glm-4 → 生效模型 = 4（全模型池已含 glm-4）', effBefore === 4);
-w.eval(`openUnbindModal(0); confirmUnbind();`);
-let effAfter = w.document.getElementById('wg-eff-tbody').querySelectorAll('tr').length;
-const slBoxAfter = w.document.getElementById('wg-sl-config-box').innerHTML;
-check('解绑后 SL 配置卡与生效模型表联动刷新', effAfter === 4 && slBoxAfter.includes('全部模型'));
+$('create-code').value = 'bad-code';
+window.confirmCreateWg();
+eq('非法 code 不新增', wgs().length, 3);
+ok('非法 code 显示错误', !$('create-error').classList.contains('hidden'));
+ok('错误信息含「必须以 wg 开头」', $('create-error').textContent.includes('必须以 wg 开头'), $('create-error').textContent);
+ok('非法 code 时弹窗保持打开', !modal.classList.contains('hidden'));
 
-section('导航同步');
-const files = ['index.html', 'terms.html', 'wallet.html', 'admin-packages.html', 'admin-products.html'];
-files.forEach(f => {
-  const c = fs.readFileSync(path.join(__dirname, '../prototype/', f), 'utf8');
-  check(f + ' 导航含工作组入口', c.includes('admin-workgroups.html'));
-});
+$('create-code').value = 'wg-default';
+window.confirmCreateWg();
+eq('重复 code 不新增', wgs().length, 3);
+ok('重复 code 提示已存在', $('create-error').textContent.includes('已存在'), $('create-error').textContent);
 
-console.log(`\n结果：${pass} 通过 / ${fail} 失败`);
-process.exit(fail > 0 ? 1 : 0);
+$('create-code').value = 'wg-newteam';
+$('create-fallback').checked = true;
+const before = wgs().length;
+window.confirmCreateWg();
+eq('合法 code 新增 1 条', wgs().length, before + 1);
+const created = wgs()[wgs().length - 1];
+eq('新建 code 正确', created.code, 'wg-newteam');
+eq('新建 fallback 正确', created.fallback, true);
+ok('新建实体 ID 以 wg_ 开头', /^wg_/.test(created.id));
+ok('新建有时间戳', /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(created.createdAt), created.createdAt);
+ok('弹窗已关闭', modal.classList.contains('hidden'));
+eq('列表刷新为 4 行', rows().length, 4);
+ok('列表含新建 code', $('wg-tbody').innerHTML.includes('wg-newteam'));
+ok('创建有成功提示', alerts.some(a => a.includes('已创建工作组')), alerts.join(' / '));
+
+window.openCreateWgModal();
+window.closeCreateWgModal();
+ok('关闭后重新隐藏', modal.classList.contains('hidden'));
+
+section('7. 编辑页（仅可改 fallback）');
+const target = wgs()[0];
+window.openEdit(target.id);
+eq('进入编辑页 editingId', G('editingId'), target.id);
+ok('列表视图隐藏', $('wg-list-view').classList.contains('hidden'));
+ok('编辑视图显示', !$('wg-edit-view').classList.contains('hidden'));
+eq('编辑页 实体ID 回填', $('edit-id').textContent, target.id);
+eq('编辑页 code 回填', $('edit-code').textContent, target.code);
+eq('编辑页 fallback 回填', $('edit-fallback').checked, target.fallback);
+ok('编辑页 code 有锁标记', /创建后不可修改/.test($('wg-edit-view').textContent));
+ok('编辑页无 code 输入框', !$('wg-edit-view').querySelector('input#edit-code'));
+eq('编辑页只有一个 input', $('wg-edit-view').querySelectorAll('input').length, 1);
+eq('编辑页唯一 input 是 fallback', $('wg-edit-view').querySelector('input').id, 'edit-fallback');
+
+$('edit-fallback').checked = !target.fallback;
+window.onEditFallbackChange();
+const onNow = $('edit-fallback').checked;
+eq('开关标题联动', $('edit-fallback-title').textContent, onNow ? '开启' : '关闭');
+ok('开关描述联动', onNow ? $('edit-fallback-desc').textContent.includes('降级') : $('edit-fallback-desc').textContent.includes('429'));
+
+const flipped = $('edit-fallback').checked;
+window.confirmEditWg();
+eq('保存后 fallback 落库', target.fallback, flipped);
+eq('保存后回列表', G('editingId'), null);
+ok('保存后列表视图恢复', !$('wg-list-view').classList.contains('hidden'));
+ok('保存后编辑视图隐藏', $('wg-edit-view').classList.contains('hidden'));
+ok('保存有提示', alerts.some(a => a.includes('已保存工作组')), alerts.join(' / '));
+ok('列表反映新的 fallback', $('wg-tbody').innerHTML.includes(flipped ? '开启' : '关闭'));
+
+const t2 = wgs()[1];
+const origFlag = t2.fallback;
+window.openEdit(t2.id);
+$('edit-fallback').checked = !origFlag;
+window.backToList();
+eq('取消不落库', t2.fallback, origFlag);
+
+section('8. Tab 切换');
+window.switchTab('basic');
+ok('切到基础信息：工作组列表隐藏', $('wg-list-view').classList.contains('hidden'));
+ok('切到基础信息：占位显示', !$('tab-placeholder').classList.contains('hidden'));
+ok('占位文案含 Tab 名', $('tab-placeholder-text').textContent.includes('基础信息'), $('tab-placeholder-text').textContent);
+eq('active 转移至基础信息', doc.querySelector('.acc-tab.active').textContent.replace(/\s+/g, ''), '基础信息');
+
+window.switchTab('wg');
+ok('切回工作组：列表显示', !$('wg-list-view').classList.contains('hidden'));
+ok('切回工作组：占位隐藏', $('tab-placeholder').classList.contains('hidden'));
+ok('切回工作组：active 回到工作组', $('tab-wg').classList.contains('active'));
+eq('切回后仍是 1 个 active', tabs.filter(t => t.classList.contains('active')).length, 1);
+
+window.switchTab('ratelimit');
+ok('切到 ratelimit 占位文案正确', $('tab-placeholder-text').textContent.includes('特殊 Ratelimit 配置'), $('tab-placeholder-text').textContent);
+
+section('9. 账户状态开关');
+$('acc-status-toggle').checked = false;
+window.toggleAccStatus();
+eq('停用后 pill 文案', $('acc-status-pill').textContent.trim(), '停用');
+ok('停用后 pill 变灰', $('acc-status-pill').className.includes('bg-slate-400'));
+$('acc-status-toggle').checked = true;
+window.toggleAccStatus();
+eq('恢复启用 pill 文案', $('acc-status-pill').textContent.trim(), '启用');
+
+section('10. 源码结构完整性');
+ok('DOCTYPE 存在', html.trim().startsWith('<!DOCTYPE html>'));
+eq('只有一个 </html>', (html.match(/<\/html>/g) || []).length, 1);
+ok('无残留 </proto-nav>', !html.includes('</proto-nav>'));
+ok('无 node_modules 引用', !html.includes('node_modules'));
+ok('Tailwind CDN 引入', html.includes('cdn.tailwindcss.com'));
+ok('Font Awesome 引入', html.includes('font-awesome'));
+ok('未把函数定义写进 HTML 属性导致污染', !/onclick="[^"]*function/.test(html));
+
+console.log('\n========================================');
+console.log('通过 ' + pass + ' 项，失败 ' + fail + ' 项');
+if (fail) { console.log('\n失败明细：'); failures.forEach(f => console.log('  - ' + f)); }
+console.log('========================================\n');
+process.exit(fail ? 1 : 0);
