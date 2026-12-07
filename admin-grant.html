@@ -167,11 +167,11 @@
             </div>
           </div>
 
-          <!-- 商品与购买量 -->
+          <!-- 商品与售卖单元（第65轮：先选商品 → 选当前时刻应用售卖空间下的在售售卖单元 → 填购买量与开始生效时间） -->
           <div class="admin-card">
             <div class="sec-head">
-              <h3 class="sec-title">商品与购买量</h3>
-              <span class="text-xs text-slate-400">按购买量自动匹配在售售卖单元</span>
+              <h3 class="sec-title">商品与售卖单元</h3>
+              <span class="text-xs text-slate-400">仅当前时刻应用售卖空间下的在售售卖单元可选</span>
             </div>
             <div class="sec-body">
               <div id="grant-sku-block" class="space-y-4">
@@ -179,20 +179,27 @@
                   <label class="fld-label" for="grant-sku">SKU 商品</label>
                   <select id="grant-sku" onchange="onSkuChange()" class="fld"></select>
                 </div>
+                <div id="grant-unit-block" class="hidden">
+                  <label class="fld-label" for="grant-unit">售卖单元</label>
+                  <select id="grant-unit" onchange="onUnitChange()" class="fld"></select>
+                  <p id="grant-space-hint" class="fld-hint"></p>
+                </div>
                 <div id="grant-dims-block" class="hidden">
                   <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                       <label class="fld-label" for="grant-qty-input">购买量（万 vTPM）</label>
-                      <input id="grant-qty-input" type="number" min="1" oninput="onQtyInput()" placeholder="如 3000" class="fld">
+                      <input id="grant-qty-input" type="number" min="1" oninput="renderGrantSummary()" placeholder="如 3000" class="fld">
+                      <p id="grant-qty-hint" class="fld-hint"></p>
                     </div>
                     <div>
-                      <label class="fld-label" for="grant-cycle">购买周期</label>
-                      <select id="grant-cycle" onchange="onQtyInput()" class="fld"></select>
+                      <label class="fld-label" for="grant-start-date">开始生效时间</label>
+                      <input id="grant-start-date" type="date" onchange="renderGrantSummary()" class="fld">
+                      <p class="fld-hint">默认今日 00:00 起生效，不支持追溯交付。</p>
                     </div>
                   </div>
                 </div>
               </div>
-              <p id="grant-sku-hint" class="fld-hint">选择商品后输入购买量与购买周期，系统自动匹配在售售卖单元并计算费用。</p>
+              <p id="grant-sku-hint" class="fld-hint">选择商品后，选择在售售卖单元，填写购买量与开始生效时间。</p>
             </div>
           </div>
 
@@ -215,7 +222,7 @@
             <span class="text-xs text-slate-400">实时计算</span>
           </div>
           <div class="sec-body">
-            <p id="grant-summary-hint" class="text-xs text-slate-400 leading-relaxed">完成左侧选择后，此处显示命中的售卖区间、单价与总价。</p>
+            <p id="grant-summary-hint" class="text-xs text-slate-400 leading-relaxed">完成左侧选择后，此处显示售卖空间、售卖单元、单价、总价与生效时间范围。</p>
             <p id="grant-summary-error" class="hidden text-xs text-red-600 leading-relaxed"></p>
 
             <div id="grant-summary" class="hidden">
@@ -225,19 +232,23 @@
                   <dd id="sum-product" class="text-xs font-medium text-slate-800 text-right ml-3"></dd>
                 </div>
                 <div class="flex items-baseline justify-between py-2 border-b border-slate-100">
-                  <dt class="text-xs text-slate-500">购买量 / 周期</dt>
-                  <dd id="sum-qty" class="text-xs text-slate-800 text-right ml-3"></dd>
+                  <dt class="text-xs text-slate-500">售卖空间</dt>
+                  <dd id="sum-space" class="text-xs text-slate-800 text-right ml-3"></dd>
                 </div>
                 <div class="flex items-baseline justify-between py-2 border-b border-slate-100">
-                  <dt class="text-xs text-slate-500">命中区间</dt>
-                  <dd id="sum-range" class="text-xs text-slate-800 text-right ml-3"></dd>
+                  <dt class="text-xs text-slate-500">售卖单元</dt>
+                  <dd id="sum-unit" class="text-xs text-slate-800 text-right ml-3"></dd>
+                </div>
+                <div class="flex items-baseline justify-between py-2 border-b border-slate-100">
+                  <dt class="text-xs text-slate-500">购买量</dt>
+                  <dd id="sum-qty" class="text-xs text-slate-800 text-right ml-3"></dd>
                 </div>
                 <div class="flex items-baseline justify-between py-2 border-b border-slate-100">
                   <dt class="text-xs text-slate-500">单价</dt>
                   <dd id="sum-price" class="text-xs text-slate-800 text-right ml-3"></dd>
                 </div>
                 <div class="flex items-baseline justify-between py-2">
-                  <dt class="text-xs text-slate-500">有效期</dt>
+                  <dt class="text-xs text-slate-500">生效时间范围</dt>
                   <dd id="sum-period" class="text-xs text-slate-600 text-right ml-3"></dd>
                 </div>
               </dl>
@@ -245,7 +256,7 @@
                 <span class="text-sm font-medium text-slate-700">总价</span>
                 <span id="sum-total" class="text-xl font-semibold text-violet-700"></span>
               </div>
-              <p class="text-[11px] text-slate-400 mt-2 leading-relaxed">费用为按命中单价与购买量计算的参考值，不含折扣与优惠。</p>
+              <p class="text-[11px] text-slate-400 mt-2 leading-relaxed">费用为按售卖单元单价与购买量计算的参考值，不含折扣与优惠。</p>
             </div>
           </div>
         </div>
@@ -292,8 +303,8 @@
         : '<span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 text-[10px] font-medium">超量限流（429）</span>';
     }
 
-    // ===== 商品/售卖单元/计费项数据（与 admin-products.html 配置一致，第14轮修正） =====
-    // 计费项池（对应 admin-products defaultChargeItems：刊例价单位 = 元/万 vTPM，随周期递增）
+    // ===== 商品/售卖空间/售卖单元/计费项数据（与 admin-products.html 对齐，第65轮） =====
+    // 计费项池（对应 admin-products defaultChargeItems：刊例价单位 = 元/万 vTPM，随周期递减）
     const chargeItems = [
       { id: 27291, code: 'maas-product-vtpm-std.30d', name: 'vTPM 预留·标准·30天·计费项', price: 0.0084, unit: '万 vTPM', currency: '元' },
       { id: 27292, code: 'maas-product-vtpm-std.60d', name: 'vTPM 预留·标准·60天·计费项', price: 0.0077, unit: '万 vTPM', currency: '元' },
@@ -303,30 +314,76 @@
       { id: 27296, code: 'maas-product-vtpm-pre.30d', name: 'vTPM 预留·预发布·30天·计费项', price: 0.0081, unit: '万 vTPM', currency: '元' }
     ];
 
-    // 商品（SKU）→ 售卖单元（与 admin-products defaultSaleUnits/defaultPlans 对齐）
-    // 状态口径（第8轮起）：在售 = 生效中（published 且 effStart≤now≤effEnd）的最高优先级计划将该单元上架；禁售 = 无生效中计划或最高优先级计划为下架/待发布
-    // 对齐 admin-products 实际数据（第48轮）：std su-1/su-2 在售、su-3 计划下架 → 禁售；pro su-1/su-3 在售（30天计划）、su-2/su-4 禁售（90天计划待发布）；pre 计划待发布 → 全部禁售（商品未上架）
-    // qty min/max/step 单位：万 vTPM；price = 关联计费项刊例价（元/万 vTPM，随周期变化的单价）；cycleDays = 该单元的购买周期天数
+    // 商品（SKU）→ 售卖空间 + 售卖单元（与 admin-products defaultSpaces/defaultSaleUnits/defaultPlans 对齐）
+    // 售卖空间（第38轮口径）：空间本体携带优先级/档期/三态（published/pending_publish/stopped）；
+    //   当前时刻应用售卖空间 = published 且档期内，按（优先级降序 → seq 降序）仲裁，与 admin-products effectiveSpaceAt 一致。
+    // 售卖单元：spaceKey=归属售卖空间；status: 'on'=在售（该时刻生效空间内最高优先级已发布计划为上架）、'off'=禁售（计划下架/待发布或空间未生效）。
+    // dims = 维度度量（购买量区间/购买周期）；qty min/max/step 单位：万 vTPM；cycleDays = 该单元的购买周期天数。
+    // 第65轮 mock 对齐：std 加 sp4 国庆档（2026-12-20~12-31，优先级 150 > sp1 的 100，档期内接管仲裁，单元 su-4 500+×30天，量程 5000～50000）。
     const products = [
-      { code: 'maas-product-vtpm-std', id: '001', name: 'vTPM 预留资源包（标准）', sellUnits: [
-        { id: 'su-1', status: 'on', dims: [{ dim: '购买量区间', measure: '100～10000' }, { dim: '购买周期', measure: '30天' }], chargeCode: 'maas-product-vtpm-std.30d', cycleDays: 30, minQty: 100, maxQty: 10000, stepQty: 100, payloadId: 'payload-vtpm-001', factorRef: 'vtpm-factor-deepseek v3.4', sloRef: 'slo-rule-95 v5.2' },
-        { id: 'su-2', status: 'on', dims: [{ dim: '购买量区间', measure: '100～10000' }, { dim: '购买周期', measure: '60天' }], chargeCode: 'maas-product-vtpm-std.60d', cycleDays: 60, minQty: 100, maxQty: 10000, stepQty: 500, payloadId: 'payload-vtpm-002', factorRef: 'vtpm-factor-deepseek v3.4', sloRef: 'slo-rule-95 v5.2' },
-        { id: 'su-3', status: 'off', dims: [{ dim: '购买量区间', measure: '1000～50000' }, { dim: '购买周期', measure: '90天' }], chargeCode: 'maas-product-vtpm-std.90d', cycleDays: 90, minQty: 1000, maxQty: 50000, stepQty: 1000, payloadId: 'payload-vtpm-003', factorRef: 'vtpm-factor-deepseek v3.4', sloRef: 'slo-rule-95 v5.2' }
-      ] },
-      { code: 'maas-product-vtpm-pro', id: '002', name: 'vTPM 预留资源包（专业）', sellUnits: [
-        { id: 'su-1', status: 'on', dims: [{ dim: '购买量区间', measure: '100～10000' }, { dim: '购买周期', measure: '30天' }], chargeCode: 'maas-product-vtpm-pro.30d', cycleDays: 30, minQty: 100, maxQty: 10000, stepQty: 100, payloadId: 'payload-glm-001', factorRef: 'vtpm-factor-glm v2.1', sloRef: 'slo-rule-95 v5.2' },
-        { id: 'su-2', status: 'off', dims: [{ dim: '购买量区间', measure: '1000～50000' }, { dim: '购买周期', measure: '90天' }], chargeCode: 'maas-product-vtpm-pro.90d', cycleDays: 90, minQty: 1000, maxQty: 50000, stepQty: 1000, payloadId: 'payload-glm-002', factorRef: 'vtpm-factor-glm v2.1', sloRef: 'slo-rule-95 v5.2' },
-        { id: 'su-3', status: 'on', dims: [{ dim: '购买量区间', measure: '5000～50000' }, { dim: '购买周期', measure: '30天' }], chargeCode: 'maas-product-vtpm-pro.30d', cycleDays: 30, minQty: 5000, maxQty: 50000, stepQty: 500, payloadId: 'payload-glm-001', factorRef: 'vtpm-factor-glm v2.1', sloRef: 'slo-rule-95 v5.2' },
-        { id: 'su-4', status: 'off', dims: [{ dim: '购买量区间', measure: '5000～50000' }, { dim: '购买周期', measure: '90天' }], chargeCode: 'maas-product-vtpm-pro.90d', cycleDays: 90, minQty: 5000, maxQty: 50000, stepQty: 500, payloadId: 'payload-glm-002', factorRef: 'vtpm-factor-glm v2.1', sloRef: 'slo-rule-95 v5.2' }
-      ] },
-      { code: 'maas-product-vtpm-pre', id: '003', name: 'vTPM 预留资源包（预）', sellUnits: [
-        { id: 'su-1', status: 'off', dims: [{ dim: '购买量区间', measure: '100～10000' }, { dim: '购买周期', measure: '30天' }], chargeCode: 'maas-product-vtpm-pre.30d', cycleDays: 30, minQty: 100, maxQty: 10000, stepQty: 100, payloadId: 'payload-vtpm-001', factorRef: 'vtpm-factor-deepseek v3.3', sloRef: 'slo-rule-95 v5.1' }
-      ] }
+      { code: 'maas-product-vtpm-std', id: '001', name: 'vTPM 预留资源包（标准）',
+        spaces: {
+          'sp1': { seq: 1, name: '标准·常驻售卖空间', priority: 100, effStart: '2026-10-01 00:00:00', effEnd: '2027-11-01 00:00:00', status: 'published' },
+          'sp4': { seq: 4, name: '标准·国庆大促档', priority: 150, effStart: '2026-12-20 00:00:00', effEnd: '2026-12-31 00:00:00', status: 'published' }
+        },
+        sellUnits: [
+          { id: 'su-1', spaceKey: 'sp1', status: 'on', dims: [{ dim: '购买量区间', measure: '100～10000' }, { dim: '购买周期', measure: '30天' }], chargeCode: 'maas-product-vtpm-std.30d', cycleDays: 30, minQty: 100, maxQty: 10000, stepQty: 100, payloadId: 'payload-vtpm-001', factorRef: 'vtpm-factor-deepseek v3.4', sloRef: 'slo-rule-95 v5.2' },
+          { id: 'su-2', spaceKey: 'sp1', status: 'on', dims: [{ dim: '购买量区间', measure: '100～10000' }, { dim: '购买周期', measure: '60天' }], chargeCode: 'maas-product-vtpm-std.60d', cycleDays: 60, minQty: 100, maxQty: 10000, stepQty: 500, payloadId: 'payload-vtpm-002', factorRef: 'vtpm-factor-deepseek v3.4', sloRef: 'slo-rule-95 v5.2' },
+          { id: 'su-3', spaceKey: 'sp1', status: 'off', dims: [{ dim: '购买量区间', measure: '1000～50000' }, { dim: '购买周期', measure: '90天' }], chargeCode: 'maas-product-vtpm-std.90d', cycleDays: 90, minQty: 1000, maxQty: 50000, stepQty: 1000, payloadId: 'payload-vtpm-003', factorRef: 'vtpm-factor-deepseek v3.4', sloRef: 'slo-rule-95 v5.2' },
+          { id: 'su-4', spaceKey: 'sp4', status: 'on', dims: [{ dim: '购买量区间', measure: '5000～50000' }, { dim: '购买周期', measure: '30天' }], chargeCode: 'maas-product-vtpm-std.30d', cycleDays: 30, minQty: 5000, maxQty: 50000, stepQty: 500, payloadId: 'payload-vtpm-001', factorRef: 'vtpm-factor-deepseek v3.4', sloRef: 'slo-rule-95 v5.2' }
+        ] },
+      { code: 'maas-product-vtpm-pro', id: '002', name: 'vTPM 预留资源包（专业）',
+        spaces: {
+          'sp1': { seq: 1, name: '专业·常驻售卖空间', priority: 100, effStart: '2026-10-01 00:00:00', effEnd: '2027-11-01 00:00:00', status: 'published' }
+        },
+        sellUnits: [
+          { id: 'su-1', spaceKey: 'sp1', status: 'on', dims: [{ dim: '购买量区间', measure: '100～10000' }, { dim: '购买周期', measure: '30天' }], chargeCode: 'maas-product-vtpm-pro.30d', cycleDays: 30, minQty: 100, maxQty: 10000, stepQty: 100, payloadId: 'payload-glm-001', factorRef: 'vtpm-factor-glm v2.1', sloRef: 'slo-rule-95 v5.2' },
+          { id: 'su-2', spaceKey: 'sp1', status: 'off', dims: [{ dim: '购买量区间', measure: '1000～50000' }, { dim: '购买周期', measure: '90天' }], chargeCode: 'maas-product-vtpm-pro.90d', cycleDays: 90, minQty: 1000, maxQty: 50000, stepQty: 1000, payloadId: 'payload-glm-002', factorRef: 'vtpm-factor-glm v2.1', sloRef: 'slo-rule-95 v5.2' },
+          { id: 'su-3', spaceKey: 'sp1', status: 'on', dims: [{ dim: '购买量区间', measure: '5000～50000' }, { dim: '购买周期', measure: '30天' }], chargeCode: 'maas-product-vtpm-pro.30d', cycleDays: 30, minQty: 5000, maxQty: 50000, stepQty: 500, payloadId: 'payload-glm-001', factorRef: 'vtpm-factor-glm v2.1', sloRef: 'slo-rule-95 v5.2' },
+          { id: 'su-4', spaceKey: 'sp1', status: 'off', dims: [{ dim: '购买量区间', measure: '5000～50000' }, { dim: '购买周期', measure: '90天' }], chargeCode: 'maas-product-vtpm-pro.90d', cycleDays: 90, minQty: 5000, maxQty: 50000, stepQty: 500, payloadId: 'payload-glm-002', factorRef: 'vtpm-factor-glm v2.1', sloRef: 'slo-rule-95 v5.2' }
+        ] },
+      { code: 'maas-product-vtpm-pre', id: '003', name: 'vTPM 预留资源包（预）',
+        spaces: {
+          'sp1': { seq: 1, name: '预发布·常驻售卖空间', priority: 100, effStart: '2026-10-01 00:00:00', effEnd: '2027-11-01 00:00:00', status: 'published' }
+        },
+        sellUnits: [
+          { id: 'su-1', spaceKey: 'sp1', status: 'off', dims: [{ dim: '购买量区间', measure: '100～10000' }, { dim: '购买周期', measure: '30天' }], chargeCode: 'maas-product-vtpm-pre.30d', cycleDays: 30, minQty: 100, maxQty: 10000, stepQty: 100, payloadId: 'payload-vtpm-001', factorRef: 'vtpm-factor-deepseek v3.3', sloRef: 'slo-rule-95 v5.1' }
+        ] }
     ];
 
     function productById(id) { return products.find(s => s.id === id); }
     function chargeByCode(code) { return chargeItems.find(c => c.code === code); }
     function unitCharge(unit) { return chargeByCode(unit.chargeCode) || null; }
+    function unitDimsText(unit) { return unit.dims.map(d => d.measure).join(' / '); }
+
+    // 当前时刻（测试与未来时刻演示可覆盖：window.__grantNowOverride__ = 'YYYY-MM-DD hh:mm:ss'）
+    function nowStr() { return window.__grantNowOverride__ || new Date().toISOString().slice(0, 19).replace('T', ' '); }
+    function todayStr() { return nowStr().slice(0, 10); }
+
+    // 第38轮口径：空间生效 = published 且档期内（字符串比较，格式统一 'YYYY-MM-DD hh:mm:ss'）
+    function spaceActiveAt(sp, t) {
+      return !!(sp && sp.status === 'published' && sp.effStart <= t && t <= sp.effEnd);
+    }
+    // 当前时刻应用的售卖空间（vtpm 商品无 function）：候选=published 且档期内，仲裁=优先级降序 → seq 降序；无候选返回 ''
+    function effectiveSpaceKey(product, t) {
+      const at = t || nowStr();
+      const cands = Object.keys(product.spaces).filter(k => spaceActiveAt(product.spaces[k], at));
+      if (cands.length === 0) return '';
+      return cands.sort((a, b) => ((product.spaces[b].priority || 0) - (product.spaces[a].priority || 0)) || ((product.spaces[b].seq || 0) - (product.spaces[a].seq || 0)))[0];
+    }
+    // 最近的未来空间切换预告（已发布且 effStart > now，仅提示信息）
+    function nextSpaceKey(product, t) {
+      const at = t || nowStr();
+      const cands = Object.keys(product.spaces)
+        .filter(k => product.spaces[k].status === 'published' && product.spaces[k].effStart > at)
+        .sort((a, b) => (product.spaces[a].effStart < product.spaces[b].effStart ? -1 : 1));
+      return cands[0] || '';
+    }
+
+    // 商品已上架 = 存在至少一个在售售卖单元（与 admin-products productIsListed 口径一致）；手动交付仅支持已上架商品
+    function productIsListed(product) {
+      return product.sellUnits.some(u => u.status === 'on');
+    }
 
     function schedulePoolQuery() {
       clearTimeout(poolQueryTimer);
@@ -395,11 +452,6 @@
       renderGrantSummary();
     }
 
-    // 商品已上架 = 存在至少一个在售售卖单元（与 admin-products productIsListed 口径一致）；手动交付仅支持已上架商品
-    function productIsListed(product) {
-      return product.sellUnits.some(u => u.status === 'on');
-    }
-
     function initSkuSelection() {
       const listed = products.filter(p => productIsListed(p));
       document.getElementById('grant-sku').innerHTML = listed.map(s =>
@@ -409,141 +461,189 @@
       onSkuChange();
     }
 
-    // SKU 变化 → 重置购买量输入与购买周期下拉（用户直接填购买量，不选区间）
-    function onSkuChange() {
-      const product = productById(document.getElementById('grant-sku').value);
-      const dimsBlock = document.getElementById('grant-dims-block');
-      const summary = document.getElementById('grant-summary');
-      summary.classList.add('hidden');
+    function hideSummary() {
+      document.getElementById('grant-summary').classList.add('hidden');
       document.getElementById('grant-summary-hint').classList.remove('hidden');
       document.getElementById('grant-summary-error').classList.add('hidden');
-      if (!product) { dimsBlock.classList.add('hidden'); return; }
+    }
 
-      const onUnits = product.sellUnits.filter(u => u.status === 'on');
-      if (onUnits.length === 0) {
+    // SKU 变化 → 重新仲裁当前时刻应用售卖空间 → 该空间内在售售卖单元下拉（第65轮：显式选售卖单元，不再按量自动匹配）
+    function onSkuChange() {
+      const product = productById(document.getElementById('grant-sku').value);
+      const unitBlock = document.getElementById('grant-unit-block');
+      const dimsBlock = document.getElementById('grant-dims-block');
+      hideSummary();
+      document.getElementById('grant-qty-input').value = '';
+      document.getElementById('grant-start-date').value = '';
+      if (!product) {
+        unitBlock.classList.add('hidden');
         dimsBlock.classList.add('hidden');
-        document.getElementById('grant-sku-hint').innerHTML = '<span class="text-red-500">该商品当前无在售售卖单元。</span>';
         return;
       }
+
+      const now = nowStr();
+      const spaceKey = effectiveSpaceKey(product, now);
+      const unitSel = document.getElementById('grant-unit');
+      const spaceHint = document.getElementById('grant-space-hint');
       document.getElementById('grant-sku-hint').classList.add('hidden');
 
-      // 购买周期下拉：在售售卖单元的周期并集（用户只需直接输入购买量 + 选周期）
-      const cycleSelect = document.getElementById('grant-cycle');
-      const cycles = [];
-      onUnits.forEach(u => u.dims.forEach(d => { if (d.dim === '购买周期' && !cycles.includes(d.measure)) cycles.push(d.measure); }));
-      cycleSelect.innerHTML = '<option value="" disabled selected>请选择购买周期</option>' + cycles.map(m => `<option value="${m}">${m}</option>`).join('');
-      document.getElementById('grant-qty-input').value = '';
+      if (!spaceKey) {
+        unitBlock.classList.add('hidden');
+        dimsBlock.classList.add('hidden');
+        unitSel.innerHTML = '';
+        document.getElementById('grant-sku-hint').innerHTML = '<span class="text-red-500">该商品当前时刻无生效售卖空间（售卖空间未发布或不在档期内）。</span>';
+        document.getElementById('grant-sku-hint').classList.remove('hidden');
+        return;
+      }
+
+      const space = product.spaces[spaceKey];
+      let hintHtml = `当前时刻应用售卖空间：<span class="font-medium text-slate-600">${space.name}</span>（${space.effStart.slice(0, 10)} ~ ${space.effEnd.slice(0, 10)} · 优先级 ${space.priority}）`;
+      const nextKey = nextSpaceKey(product, now);
+      if (nextKey) {
+        const nxt = product.spaces[nextKey];
+        hintHtml += `<br>${nxt.effStart.slice(0, 10)} 起由「${nxt.name}」（优先级 ${nxt.priority}）接管仲裁`;
+      }
+
+      const onUnits = product.sellUnits.filter(u => u.spaceKey === spaceKey && u.status === 'on');
+      if (onUnits.length === 0) {
+        unitSel.innerHTML = '';
+        spaceHint.innerHTML = hintHtml + '<br><span class="text-red-500">该售卖空间下当前无在售售卖单元。</span>';
+        unitBlock.classList.remove('hidden');
+        dimsBlock.classList.add('hidden');
+        return;
+      }
+      spaceHint.innerHTML = hintHtml;
+      unitSel.innerHTML = '<option value="" disabled selected>请选择售卖单元</option>' + onUnits.map(u =>
+        `<option value="${u.id}">${u.id} · ${unitDimsText(u)}</option>`
+      ).join('');
+      unitBlock.classList.remove('hidden');
+      dimsBlock.classList.add('hidden');
+    }
+
+    function currentUnit(product) {
+      if (!product) return null;
+      const uid = document.getElementById('grant-unit').value;
+      if (!uid) return null;
+      return product.sellUnits.find(u => u.id === uid) || null;
+    }
+
+    // 售卖单元变化 → 展示购买量（量程/步长来自单元配置）与开始生效时间（默认今日，不可追溯）
+    function onUnitChange() {
+      const product = productById(document.getElementById('grant-sku').value);
+      const unit = currentUnit(product);
+      const dimsBlock = document.getElementById('grant-dims-block');
+      const qtyInput = document.getElementById('grant-qty-input');
+      const dateInput = document.getElementById('grant-start-date');
+      hideSummary();
+      if (!unit) {
+        dimsBlock.classList.add('hidden');
+        return;
+      }
+      qtyInput.min = unit.minQty;
+      qtyInput.max = unit.maxQty;
+      qtyInput.step = unit.stepQty;
+      qtyInput.placeholder = `如 ${unit.minQty}`;
+      document.getElementById('grant-qty-hint').textContent = `量程 ${unit.minQty.toLocaleString()}～${unit.maxQty.toLocaleString()} 万 vTPM，步长 ${unit.stepQty.toLocaleString()}。`;
+      const today = todayStr();
+      dateInput.min = today;
+      dateInput.value = today;
       dimsBlock.classList.remove('hidden');
-      onQtyInput();
+      renderGrantSummary();
     }
 
-    // 区间度量解析：'1～100' → [1,100]；'500+' → [500,∞)
-    function parseRange(measure) {
-      if (measure.includes('～')) {
-        const parts = measure.split('～');
-        const min = parseFloat(parts[0].replace(/[^\d.]/g, ''));
-        const max = parseFloat(parts[1].replace(/[^\d.]/g, ''));
-        if (!isNaN(min) && !isNaN(max)) return [min, max];
-      } else if (measure.includes('+')) {
-        const min = parseFloat(measure.replace(/[^\d.]/g, ''));
-        if (!isNaN(min)) return [min, Infinity];
-      }
-      return null;
-    }
-    // 该周期下所有在售区间标签（无匹配时提示用户可选范围）
-    function availableRangesText(product, cycleMeasure) {
-      return product.sellUnits
-        .filter(u => u.status === 'on' && u.dims.some(d => d.dim === '购买周期' && d.measure === cycleMeasure))
-        .map(u => {
-          const r = u.dims.find(d => d.dim === '购买量区间');
-          return r ? r.measure : '';
-        }).filter(Boolean).join('、') || '无';
-    }
-    // 用户直接输入购买量 + 选择购买周期 → 自动判断落在哪个售卖单元
-    // 命中判定：qty 落在 [minQty, maxQty]（区间标签已与 minQty/maxQty 对齐）
-    function matchUnit(product, qty, cycleMeasure) {
-      let fallback = null; // 区间标签与量程不一致的历史数据兜底
-      const onUnits = product.sellUnits.filter(u => u.status === 'on');
-      for (const u of onUnits) {
-        const cycleDim = u.dims.find(d => d.dim === '购买周期');
-        const rangeDim = u.dims.find(d => d.dim === '购买量区间');
-        if (!cycleDim || cycleDim.measure !== cycleMeasure || !rangeDim) continue;
-        if (qty >= u.minQty && qty <= u.maxQty) {
-          // 若区间标签可解析且 qty 也在标签区间内，优先返回标签命中
-          const parsed = parseRange(rangeDim.measure);
-          if (parsed && qty >= parsed[0] && qty <= parsed[1]) return { unit: u, rangeMeasure: rangeDim.measure };
-          if (!fallback) fallback = { unit: u, rangeMeasure: rangeDim.measure };
-        }
-      }
-      return fallback;
-    }
-
-    // 输入购买量 + 选定周期 → 摘要
-    function onQtyInput() { renderGrantSummary(); }
+    // 购买量 + 开始生效时间 → 总价与生效时间范围（结束 = 开始日期 + cycleDays + 1 天的 00:00，与既有口径一致）
     function renderGrantSummary() {
       const product = productById(document.getElementById('grant-sku').value);
       if (!product) return;
-      const qty = parseInt(document.getElementById('grant-qty-input').value, 10);
-      const cycleMeasure = document.getElementById('grant-cycle').value;
+      const unit = currentUnit(product);
       const box = document.getElementById('grant-summary');
       const hint = document.getElementById('grant-summary-hint');
       const err = document.getElementById('grant-summary-error');
       box.classList.add('hidden');
       err.classList.add('hidden');
 
-      if (isNaN(qty) || qty <= 0 || !cycleMeasure) {
-        hint.textContent = '输入购买量与周期后显示单价与总价。';
+      if (!unit) {
+        hint.textContent = '选择售卖单元后，填写购买量与开始生效时间。';
         hint.classList.remove('hidden');
         return;
       }
-      const matched = matchUnit(product, qty, cycleMeasure);
-      if (!matched) {
+      const qty = parseInt(document.getElementById('grant-qty-input').value, 10);
+      const start = document.getElementById('grant-start-date').value;
+      if (isNaN(qty) || qty <= 0 || !start) {
+        hint.textContent = '填写购买量与开始生效时间后，此处计算总价与生效时间范围。';
+        hint.classList.remove('hidden');
+        return;
+      }
+      if (qty < unit.minQty || qty > unit.maxQty) {
         hint.classList.add('hidden');
-        err.textContent = '该购买量未命中在售区间。该周期下可选区间：' + availableRangesText(product, cycleMeasure);
+        err.textContent = `购买量超出售卖单元量程（${unit.minQty.toLocaleString()}～${unit.maxQty.toLocaleString()} 万 vTPM）。`;
         err.classList.remove('hidden');
         return;
       }
+      if ((qty - unit.minQty) % unit.stepQty !== 0) {
+        hint.classList.add('hidden');
+        err.textContent = `购买量需从 ${unit.minQty.toLocaleString()} 起按步长 ${unit.stepQty.toLocaleString()} 递增。`;
+        err.classList.remove('hidden');
+        return;
+      }
+      if (start < todayStr()) {
+        hint.classList.add('hidden');
+        err.textContent = '开始生效时间不得早于今日。';
+        err.classList.remove('hidden');
+        return;
+      }
+
       hint.classList.add('hidden');
-      const unit = matched.unit;
+      const spaceKey = effectiveSpaceKey(product, nowStr());
+      const space = product.spaces[spaceKey];
       const charge = unitCharge(unit);
       const total = charge ? charge.price * qty : null;
+      const end = addDays(start, unit.cycleDays + 1);
 
       document.getElementById('sum-product').textContent = product.name;
-      document.getElementById('sum-qty').textContent = `${qty.toLocaleString()} 万 vTPM · ${cycleMeasure}`;
-      document.getElementById('sum-range').textContent = matched.rangeMeasure;
+      document.getElementById('sum-space').textContent = space ? space.name : '—';
+      document.getElementById('sum-unit').textContent = `${unit.id}（${unitDimsText(unit)}）`;
+      document.getElementById('sum-qty').textContent = `${qty.toLocaleString()} 万 vTPM`;
       document.getElementById('sum-price').textContent = charge ? `¥${charge.price.toFixed(4)} / 万 vTPM` : '—';
       document.getElementById('sum-total').textContent = charge ? `¥${total.toLocaleString(undefined, { maximumFractionDigits: 2 })}` : '—';
-
-      const start = new Date();
-      start.setHours(0, 0, 0, 0);
-      const end = new Date(start);
-      end.setDate(end.getDate() + unit.cycleDays + 1);
-      document.getElementById('sum-period').textContent = `${fmtDateTime(start)} ~ ${fmtDateTime(end)}`;
+      document.getElementById('sum-period').textContent = `${start} 00:00 ~ ${end} 00:00`;
 
       box.classList.remove('hidden');
     }
 
     function confirmGrant() {
-      const selectedPools = getSelectedPools();
       const product = productById(document.getElementById('grant-sku').value);
-      const qty = parseInt(document.getElementById('grant-qty-input').value, 10);
-      const cycleMeasure = document.getElementById('grant-cycle').value;
       if (!product) { alert('请先选择商品。'); return; }
+      const unit = currentUnit(product);
+      if (!unit) { alert('请先选择售卖单元。'); return; }
+      const qty = parseInt(document.getElementById('grant-qty-input').value, 10);
       if (isNaN(qty) || qty <= 0) { alert('请先输入购买量。'); return; }
-      if (!cycleMeasure) { alert('请先选择购买周期。'); return; }
-      const matched = matchUnit(product, qty, cycleMeasure);
-      if (!matched) { alert('该购买量未命中在售区间，请调整购买量或周期。'); return; }
-      const charge = unitCharge(matched.unit);
+      const start = document.getElementById('grant-start-date').value;
+      if (!start) { alert('请先选择开始生效时间。'); return; }
+      if (start < todayStr()) { alert('开始生效时间不得早于今日。'); return; }
+      if (qty < unit.minQty || qty > unit.maxQty || (qty - unit.minQty) % unit.stepQty !== 0) {
+        alert(`购买量不符合售卖单元量程/步长要求（量程 ${unit.minQty.toLocaleString()}～${unit.maxQty.toLocaleString()}，步长 ${unit.stepQty.toLocaleString()}）。`);
+        return;
+      }
+      const selectedPools = getSelectedPools();
+      const charge = unitCharge(unit);
       const total = charge ? charge.price * qty : null;
+      const spaceKey = effectiveSpaceKey(product, nowStr());
+      const space = product.spaces[spaceKey];
+      const end = addDays(start, unit.cycleDays + 1);
       const note = document.getElementById('grant-note').value.trim();
-      alert(`交付成功\n\n商品：${product.name}\n购买量：${qty.toLocaleString()} 万 vTPM · ${cycleMeasure}\n命中区间：${matched.rangeMeasure}\n总价：${total === null ? '—' : '¥' + total.toLocaleString(undefined, { maximumFractionDigits: 2 })}\n关联工作组：${selectedPools.length ? selectedPools.map(p => p.name).join('、') : '无'}\n备注：${note || '无'}`);
+      alert(`交付成功\n\n商品：${product.name}\n售卖空间：${space ? space.name : '—'}\n售卖单元：${unit.id}（${unitDimsText(unit)}）\n购买量：${qty.toLocaleString()} 万 vTPM\n生效时间范围：${start} 00:00 ~ ${end} 00:00\n总价：${total === null ? '—' : '¥' + total.toLocaleString(undefined, { maximumFractionDigits: 2 })}\n关联工作组：${selectedPools.length ? selectedPools.map(p => p.name).join('、') : '无'}\n备注：${note || '无'}`);
       window.location.href = 'admin-packages.html';
     }
 
     function fmtDate(d) {
       return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
     }
-    function fmtDateTime(d) { return fmtDate(d) + ' 00:00'; }
+    function addDays(dateStr, n) {
+      const d = new Date(dateStr + 'T00:00:00');
+      d.setDate(d.getDate() + n);
+      return fmtDate(d);
+    }
 
     // 页面初始化
     (function init() {
