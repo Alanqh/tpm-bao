@@ -62,6 +62,13 @@ ok('active 的是工作组 Tab', $('tab-wg').classList.contains('active'));
 section('4. 工作组列表');
 const rows = () => [...$('wg-tbody').querySelectorAll('tr')];
 eq('初始 3 行数据', rows().length, 3);
+ok('列表中不含 wg-default', !wgs().some(w => w.code === 'wg-default'), wgs().map(w=>w.code).join(','));
+const shownCodes = rows().map(tr => tr.querySelectorAll('td')[1].textContent.trim());
+const shownTimes = rows().map(tr => tr.querySelectorAll('td')[3].textContent.trim());
+ok('列表按创建时间逆序（新→旧）',
+   shownTimes.every((t, i) => i === 0 || shownTimes[i-1] >= t), shownTimes.join(' | '));
+eq('首行为最新 wg-research', shownCodes[0], 'wg-research');
+eq('末行为最旧 wg-growth', shownCodes[shownCodes.length-1], 'wg-growth');
 const codes = wgs().map(w => w.code);
 ok('所有 code 以 wg 开头', codes.every(c => /^wg/.test(c)), codes.join(','));
 ok('实体 ID 均以 wg_ 开头', wgs().every(w => /^wg_/.test(w.id)));
@@ -112,7 +119,7 @@ ok('非法 code 显示错误', !$('create-error').classList.contains('hidden'));
 ok('错误信息含「必须以 wg 开头」', $('create-error').textContent.includes('必须以 wg 开头'), $('create-error').textContent);
 ok('非法 code 时弹窗保持打开', !modal.classList.contains('hidden'));
 
-$('create-code').value = 'wg-default';
+$('create-code').value = 'wg-marketing';
 window.confirmCreateWg();
 eq('重复 code 不新增', wgs().length, 3);
 ok('重复 code 提示已存在', $('create-error').textContent.includes('已存在'), $('create-error').textContent);
@@ -196,6 +203,48 @@ ok('停用后 pill 变灰', $('acc-status-pill').className.includes('bg-slate-40
 $('acc-status-toggle').checked = true;
 window.toggleAccStatus();
 eq('恢复启用 pill 文案', $('acc-status-pill').textContent.trim(), '启用');
+
+
+section('11. 开关可点击性（防止 slider 吃事件）');
+// 所有 toggle 的 input 必须铺满轨道，slider 必须 pointer-events:none
+const css = html.match(/<style>([\s\S]*?)<\/style>/)[1];
+ok('slider 设了 pointer-events:none', /\.toggle \.slider\{[^}]*pointer-events:none/.test(css.replace(/\n/g,'').replace(/ /g,'')) || /pointer-events:none/.test(css));
+ok('input 不再是 0x0 塌陷', !/\.toggle input\{opacity:0;width:0;height:0/.test(css.replace(/\n/g,'')));
+const cssFlat = css.replace(/\n/g,'').replace(/\s+/g,'');
+ok('input 铺满轨道（position:absolute + inset:0 + 100%）',
+   /\.toggleinput\{position:absolute/.test(cssFlat) && /\.toggleinput\{[^}]*inset:0/.test(cssFlat) && /\.toggleinput\{[^}]*width:100%/.test(cssFlat), cssFlat.match(/\.toggleinput\{[^}]*\}/)?.[0] || 'no match');
+// markup 层面：input 必须带 change 钩子，且外层是 label（整块可点）
+['theme-toggle','acc-status-toggle','create-fallback','edit-fallback'].forEach(id => {
+  const el = $(id);
+  ok('#'+id+' 存在且是 input', el && el.tagName === 'INPUT', el ? el.tagName : 'null');
+  if (el) {
+    const wrap = el.closest('label');
+    ok('#'+id+' 外层是 label（整块可点）', !!wrap, wrap ? wrap.tagName : 'no label');
+  }
+});
+ok('account 状态开关有 onchange', !!$('acc-status-toggle').getAttribute('onchange'));
+ok('create fallback 有 onchange', !!$('create-fallback').getAttribute('onchange'));
+ok('edit fallback 有 onchange', !!$('edit-fallback').getAttribute('onchange'));
+
+// 模拟点击 label 内部的 slider：label 会把点击转发给 input，进而触发 onchange 逻辑
+const pillBefore = $('acc-status-pill').textContent.trim();
+$('acc-status-toggle').checked = false;
+$('acc-status-toggle').dispatchEvent(new window.Event('change'));
+eq('模拟 change 后 pill 变停用（事件链通）', $('acc-status-pill').textContent.trim(), '停用');
+$('acc-status-toggle').checked = true;
+$('acc-status-toggle').dispatchEvent(new window.Event('change'));
+eq('再切回启用', $('acc-status-pill').textContent.trim(), '启用');
+
+section('12. 列表排序与 default 组排除');
+// 新增一条最新时间的工作组，应排到首位
+window.openCreateWgModal();
+$('create-code').value = 'wg-newest';
+window.confirmCreateWg();
+const topCode = rows()[0].querySelectorAll('td')[1].textContent.trim();
+eq('新建工作组排到首位', topCode, 'wg-newest');
+ok('排序后仍无 wg-default', !rows().some(tr => tr.textContent.includes('wg-default')));
+const times2 = rows().map(tr => tr.querySelectorAll('td')[3].textContent.trim());
+ok('新建后仍严格逆序', times2.every((t,i) => i===0 || times2[i-1] >= t), times2.join(' | '));
 
 section('10. 源码结构完整性');
 ok('DOCTYPE 存在', html.trim().startsWith('<!DOCTYPE html>'));

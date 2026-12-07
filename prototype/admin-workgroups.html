@@ -25,12 +25,17 @@
   .card{background:#fff;border:1px solid #E5E7EB;border-radius:.5rem}
   .hint{color:#94A3B8;font-size:11px;margin-top:.25rem}
   .invalid{border-color:#EF4444!important}
-  .toggle{position:relative;display:inline-block;width:40px;height:22px;flex-shrink:0;vertical-align:middle}
-  .toggle input{opacity:0;width:0;height:0;position:absolute}
-  .toggle .slider{position:absolute;inset:0;background:#CBD5E1;border-radius:9999px;transition:all .2s;cursor:pointer}
-  .toggle .slider::before{content:"";position:absolute;height:16px;width:16px;left:3px;top:3px;background:#fff;border-radius:9999px;transition:all .2s}
+  /* 开关：input 铺满整个轨道并置于最上层，点击必命中；slider 只做视觉，不吃事件 */
+  .toggle{position:relative;display:inline-block;width:40px;height:22px;flex-shrink:0;vertical-align:middle;cursor:pointer}
+  .toggle input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer;z-index:2}
+  .toggle .slider{position:absolute;inset:0;z-index:1;background:#CBD5E1;border-radius:9999px;transition:background .2s;pointer-events:none}
+  .toggle .slider::before{content:"";position:absolute;height:16px;width:16px;left:3px;top:3px;background:#fff;border-radius:9999px;transition:transform .2s}
   .toggle input:checked+.slider{background:#22C55E}
   .toggle input:checked+.slider::before{transform:translateX(18px)}
+  .toggle input:focus-visible+.slider{box-shadow:0 0 0 3px rgba(124,58,237,.35)}
+  /* 编辑页整块可点：文案区也一起切换 */
+  .toggle-row{display:flex;align-items:flex-start;gap:.75rem;cursor:pointer}
+  .toggle-row:hover .toggle .slider{filter:brightness(1.04)}
 </style>
 </head>
 <body class="bg-[#F5F6F8] text-slate-800">
@@ -65,7 +70,7 @@
     </button>
   </div>
   <div class="flex items-center gap-3">
-    <span class="toggle"><input type="checkbox" id="theme-toggle"><span class="slider"></span></span>
+    <label class="toggle" title="主题切换"><input type="checkbox" id="theme-toggle" aria-label="主题切换"><span class="slider"></span></label>
     <span class="text-sm text-slate-700">吕菁华</span>
     <span class="w-8 h-8 rounded-full bg-violet-500 text-white flex items-center justify-center text-xs font-medium">吕</span>
   </div>
@@ -106,7 +111,7 @@
         <div class="flex items-center gap-2.5">
           <span class="text-sm text-slate-500">账户状态:</span>
           <span id="acc-status-pill" class="px-2.5 py-0.5 rounded bg-green-500 text-white text-xs font-semibold">启用</span>
-          <span class="toggle"><input type="checkbox" id="acc-status-toggle" checked onchange="toggleAccStatus()"><span class="slider"></span></span>
+          <label class="toggle" title="点击切换账户启用状态"><input type="checkbox" id="acc-status-toggle" checked onchange="toggleAccStatus()"><span class="slider"></span></label>
         </div>
       </div>
     </div>
@@ -168,8 +173,10 @@
         </div>
         <p class="mt-3 text-[11px] text-slate-400 leading-relaxed">
           <i class="fa-solid fa-circle-info mr-1"></i>
-          工作组按账户维度创建，仅归属当前账户 <span class="font-mono text-slate-500">d7g9059719ns73b5t5d0</span>。
+          工作组按账户维度创建，仅归属当前账户 <span class="font-mono text-slate-500">d7g9059719ns73b5t5d0</span>，列表按创建时间逆序展示。
           「Fallback 到 Serverless」开启后，预留 vTPM 用量耗尽时请求降级路由到同模型 Serverless 按量计费；关闭则直接限流返回 429。
+          <br>
+          系统内置的 <span class="font-mono text-slate-500">wg-default</span> 组不属于该账户的自建工作组，不在本列表展示。
         </p>
       </div>
 
@@ -199,13 +206,13 @@
             </div>
             <div class="pt-4 border-t border-slate-100">
               <p class="text-slate-500 mb-2">Fallback 到 Serverless</p>
-              <div class="flex items-start gap-3">
+              <label class="toggle-row">
                 <span class="toggle mt-0.5"><input type="checkbox" id="edit-fallback" onchange="onEditFallbackChange()"><span class="slider"></span></span>
-                <div>
-                  <p id="edit-fallback-title" class="text-slate-800 font-medium"></p>
-                  <p id="edit-fallback-desc" class="hint"></p>
-                </div>
-              </div>
+                <span>
+                  <span id="edit-fallback-title" class="block text-slate-800 font-medium"></span>
+                  <span id="edit-fallback-desc" class="block hint"></span>
+                </span>
+              </label>
             </div>
           </div>
           <div class="px-5 py-3 border-t border-slate-100 flex justify-end gap-2">
@@ -234,10 +241,10 @@
       </div>
       <div>
         <label class="block text-slate-600 mb-2">Fallback 到 Serverless <span class="text-red-500">*</span></label>
-        <div class="flex items-center gap-3">
+        <label class="toggle-row">
           <span class="toggle"><input type="checkbox" id="create-fallback" checked onchange="syncCreateFallbackText()"><span class="slider"></span></span>
-          <span id="create-fallback-text" class="text-slate-700"></span>
-        </div>
+          <span id="create-fallback-text" class="text-slate-700 leading-6"></span>
+        </label>
         <p class="hint">开启：预留用量耗尽后降级到同模型 Serverless 按量计费；关闭：直接限流返回 429。</p>
       </div>
       <p id="create-error" class="hidden text-xs text-red-600 bg-red-50 border border-red-100 rounded px-3 py-2"></p>
@@ -252,13 +259,25 @@
 <script>
   /* ============ 数据 mock ============ */
   const ACCOUNT = { id: 'd7g9059719ns73b5t5d0', name: '个人', enabled: true };
+  /* 列表按创建时间逆序展示；wg-default 为系统内置组，不出现在该账户的工作组列表中 */
   const workgroups = [
-    { id: 'wg_9f3k2m1p0q8z', code: 'wg-default',   fallback: false, createdAt: '2026-10-06 09:30' },
     { id: 'wg_7h2j9d4s6l1x', code: 'wg-marketing', fallback: true,  createdAt: '2026-11-28 14:05' },
-    { id: 'wg_3c8v5n2b7w4k', code: 'wg-research',  fallback: false, createdAt: '2026-12-02 10:18' }
+    { id: 'wg_3c8v5n2b7w4k', code: 'wg-research',  fallback: false, createdAt: '2026-12-02 10:18' },
+    { id: 'wg_5t1q8w3e6r9y', code: 'wg-growth',    fallback: true,  createdAt: '2026-09-15 16:40' }
   ];
   const WG_MAX_LEN = 32;
   let editingId = null;
+
+  /* 创建时间逆序（新→旧）；同分钟内创建时以数组末尾为更新，保证顺序稳定 */
+  function sortedWorkgroups(){
+    return workgroups
+      .map((w, i) => ({ w, i }))
+      .sort((a, b) => {
+        const t = String(b.w.createdAt).localeCompare(String(a.w.createdAt));
+        return t !== 0 ? t : b.i - a.i;
+      })
+      .map(x => x.w);
+  }
 
   /* ============ 工具 ============ */
   function openModal(id){ const m=document.getElementById('modal-'+id); m.classList.remove('hidden'); m.classList.add('flex'); }
@@ -289,8 +308,9 @@
   }
   function renderList(){
     const tb = document.getElementById('wg-tbody');
-    document.getElementById('wg-empty').classList.toggle('hidden', workgroups.length > 0);
-    tb.innerHTML = workgroups.map(w => `
+    const list = sortedWorkgroups();
+    document.getElementById('wg-empty').classList.toggle('hidden', list.length > 0);
+    tb.innerHTML = list.map(w => `
       <tr class="hover:bg-slate-50/70">
         <td class="px-4 py-3 font-mono text-[11px] text-slate-600">${w.id}</td>
         <td class="px-4 py-3">
