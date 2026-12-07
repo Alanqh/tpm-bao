@@ -163,6 +163,15 @@
                   <span class="text-[11px] text-slate-400">勾选后资源包将投放到所选工作组</span>
                 </div>
                 <div id="grant-pool-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+                <!-- 第66轮：快捷创建工作组（新窗口打开工作组管理页） -->
+                <div class="mt-2 flex items-center gap-1.5">
+                  <i class="fa-regular fa-circle-question text-[11px] text-slate-400"></i>
+                  <span class="text-[11px] text-slate-400">找不到所需工作组？</span>
+                  <a href="admin-workgroups.html" target="_blank" class="inline-flex items-center gap-1 text-[11px] text-violet-600 hover:text-violet-700 font-medium">
+                    去创建新工作组<i class="fa-solid fa-arrow-up-right-from-square text-[9px]"></i>
+                  </a>
+                  <span class="text-[11px] text-slate-400">（创建后回到本页重新查询即可关联）</span>
+                </div>
               </div>
             </div>
           </div>
@@ -183,12 +192,44 @@
                   <label class="fld-label" for="grant-unit">售卖单元</label>
                   <select id="grant-unit" onchange="onUnitChange()" class="fld"></select>
                   <p id="grant-space-hint" class="fld-hint"></p>
+                  <!-- 第66轮：售卖单元售卖参数展示（payloadId / playground_name / 关联计费项 / 当前执行价 / 折算系数 / SLO） -->
+                  <div id="grant-unit-params" class="hidden mt-3 border border-slate-200 rounded-lg bg-slate-50/60 p-3">
+                    <p class="text-[11px] font-medium text-slate-500 mb-2">售卖参数</p>
+                    <dl class="grid grid-cols-2 gap-x-4 gap-y-2">
+                      <div class="flex items-baseline justify-between gap-2">
+                        <dt class="text-[11px] text-slate-400 whitespace-nowrap">payloadId</dt>
+                        <dd id="up-payload" class="text-[11px] font-mono text-slate-700 text-right"></dd>
+                      </div>
+                      <div class="flex items-baseline justify-between gap-2">
+                        <dt class="text-[11px] text-slate-400 whitespace-nowrap">playground_name</dt>
+                        <dd id="up-playground" class="text-[11px] font-mono text-slate-700 text-right"></dd>
+                      </div>
+                      <div class="flex items-baseline justify-between gap-2">
+                        <dt class="text-[11px] text-slate-400 whitespace-nowrap">关联计费项</dt>
+                        <dd id="up-charge" class="text-[11px] font-mono text-slate-700 text-right"></dd>
+                      </div>
+                      <div class="flex items-baseline justify-between gap-2">
+                        <dt class="text-[11px] text-slate-400 whitespace-nowrap">当前执行价</dt>
+                        <dd id="up-exec" class="text-[11px] font-mono text-violet-700 text-right"></dd>
+                      </div>
+                      <div class="flex items-baseline justify-between gap-2">
+                        <dt class="text-[11px] text-slate-400 whitespace-nowrap">折算系数</dt>
+                        <dd id="up-factor" class="text-[11px] font-mono text-slate-700 text-right"></dd>
+                      </div>
+                      <div class="flex items-baseline justify-between gap-2">
+                        <dt class="text-[11px] text-slate-400 whitespace-nowrap">SLO</dt>
+                        <dd id="up-slo" class="text-[11px] font-mono text-slate-700 text-right"></dd>
+                      </div>
+                    </dl>
+                    <p class="text-[10px] text-slate-400 mt-2">售卖参数取自所选售卖单元关联的售卖计划配置。</p>
+                  </div>
                 </div>
                 <div id="grant-dims-block" class="hidden">
                   <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
+                      <!-- 第66轮：购买量改下拉——选项由售卖单元 minQty/maxQty/stepQty 生成（参数本身不展示，仅约束可选值） -->
                       <label class="fld-label" for="grant-qty-input">购买量（万 vTPM）</label>
-                      <input id="grant-qty-input" type="number" min="1" oninput="renderGrantSummary()" placeholder="如 3000" class="fld">
+                      <select id="grant-qty-input" onchange="renderGrantSummary()" class="fld"></select>
                       <p id="grant-qty-hint" class="fld-hint"></p>
                     </div>
                     <div>
@@ -281,22 +322,26 @@
 
     let poolQueryTimer = null;
     const grantPoolQuery = { lastSid: null };
-    // subject → 工作组列表（工作组携带超量路由配置：'limit' = 超量限流（返回 429）；'serverless' = 超量路由 Serverless（同模型按量计费））
+    // subject → 工作组列表（第66轮口径：工作组 code 必须以 wg 开头，携带绑定模型；展示/使用格式 = 工作组名称:原模型名称）
+    // 超量路由配置：'limit' = 超量限流（返回 429）；'serverless' = 超量路由 Serverless（同模型按量计费）
+    const WG_CODE_RE = /^wg[a-z0-9-]*$/;
     const subjectPools = {
       'sub_3x9a2b1c': {
         name: '智象科技',
         workgroups: [
-          { id: 'pool_3x9_alpha', name: 'proj-alpha', route: 'limit' },
-          { id: 'pool_3x9_beta', name: 'proj-beta', route: 'serverless' }
+          { id: 'wg_3x9a2b1c_01', code: 'wg-alpha', model: 'deepseek-v4.1', route: 'limit' },
+          { id: 'wg_3x9a2b1c_02', code: 'wg-beta', model: 'glm-4', route: 'serverless' }
         ]
       },
       'sub_7k2m5n8p': {
         name: '星河互娱',
         workgroups: [
-          { id: 'pool_7k2_gamma', name: 'proj-gamma', route: 'limit' }
+          { id: 'wg_7k2m5n8p_01', code: 'wg-gamma', model: 'deepseek-v4.1', route: 'limit' }
         ]
       }
     };
+    // 工作组使用格式：工作组名称:原模型名称
+    function wgUsageText(p) { return p.code + ':' + p.model; }
     function poolRouteBadge(route) {
       return route === 'serverless'
         ? '<span class="px-1.5 py-0.5 rounded bg-sky-50 text-sky-700 text-[10px] font-medium">超量路由 Serverless</span>'
@@ -355,6 +400,18 @@
     function chargeByCode(code) { return chargeItems.find(c => c.code === code); }
     function unitCharge(unit) { return chargeByCode(unit.chargeCode) || null; }
     function unitDimsText(unit) { return unit.dims.map(d => d.measure).join(' / '); }
+    // 售卖单元售卖参数（第66轮）：payload → playground 名称映射（对应 admin-products playgroundPayloads，取 payload 来源 playground 名）
+    const payloadPlaygrounds = {
+      'payload-vtpm-001': 'pg-deepseek-v4.1', 'payload-vtpm-002': 'pg-deepseek-v4.1', 'payload-vtpm-003': 'pg-deepseek-v4.1',
+      'payload-glm-001': 'pg-glm-4', 'payload-glm-002': 'pg-glm-4',
+      'payload-qwen-001': 'pg-qwen2.5'
+    };
+    function payloadPlaygroundName(unit) { return payloadPlaygrounds[unit.payloadId] || '—'; }
+    // 当前执行价（与 admin-products「所选时间执行价」示意口径一致：刊例价 × 0.95 折扣示意）
+    function unitExecPrice(unit) {
+      const charge = unitCharge(unit);
+      return charge ? '¥' + (charge.price * 0.95).toFixed(4) + ' / 万 vTPM' : '—';
+    }
 
     // 当前时刻（测试与未来时刻演示可覆盖：window.__grantNowOverride__ = 'YYYY-MM-DD hh:mm:ss'）
     function nowStr() { return window.__grantNowOverride__ || new Date().toISOString().slice(0, 19).replace('T', ' '); }
@@ -417,7 +474,7 @@
       if (!customer) {
         poolBlock.classList.add('hidden');
         document.getElementById('grant-pool-list').innerHTML = '';
-        document.getElementById('grant-pool-hint').innerHTML = `<span class="text-red-500">未找到该客户的工作组，可先到</span> <a href="admin-workgroups.html" class="text-violet-600 underline">工作组管理</a> <span class="text-red-500">创建。</span>`;
+        document.getElementById('grant-pool-hint').innerHTML = `<span class="text-red-500">未找到该客户的工作组。</span> <a href="admin-workgroups.html" target="_blank" class="text-violet-600 underline">创建新工作组</a> <span class="text-red-500">后，回来重新查询即可。</span>`;
         return;
       }
       document.getElementById('grant-pool-hint').innerHTML = `「${customer.name}」· ${customer.workgroups.length} 个工作组，可多选`;
@@ -432,7 +489,7 @@
       list.innerHTML = customer.workgroups.map((p, idx) => `
         <label class="flex items-center gap-2 border border-slate-200 rounded-lg p-2.5 cursor-pointer hover:border-violet-300">
           <input type="checkbox" name="grant-pool" value="${p.id}" ${checkedIds.includes(p.id) ? 'checked' : ''} onchange="onPoolChange()" class="mt-0.5">
-          <span class="text-xs font-medium text-slate-800">${p.name}</span>
+          <span class="text-xs font-medium text-slate-800 font-mono">${wgUsageText(p)}</span>
           <span class="ml-auto">${poolRouteBadge(p.route)}</span>
         </label>
       `).join('');
@@ -473,8 +530,10 @@
       const unitBlock = document.getElementById('grant-unit-block');
       const dimsBlock = document.getElementById('grant-dims-block');
       hideSummary();
+      document.getElementById('grant-qty-input').innerHTML = '';
       document.getElementById('grant-qty-input').value = '';
       document.getElementById('grant-start-date').value = '';
+      document.getElementById('grant-unit-params').classList.add('hidden');
       if (!product) {
         unitBlock.classList.add('hidden');
         dimsBlock.classList.add('hidden');
@@ -513,9 +572,12 @@
         return;
       }
       spaceHint.innerHTML = hintHtml;
-      unitSel.innerHTML = '<option value="" disabled selected>请选择售卖单元</option>' + onUnits.map(u =>
-        `<option value="${u.id}">${u.id} · ${unitDimsText(u)}</option>`
-      ).join('');
+      // 第66轮：选项文案写明维度组合（购买量区间/购买周期），如「su-1 · 购买量100～10000 / 周期30天」
+      unitSel.innerHTML = '<option value="" disabled selected>请选择售卖单元</option>' + onUnits.map(u => {
+        const qtyM = (u.dims.find(d => d.dim === '购买量区间') || {}).measure || '';
+        const cycM = (u.dims.find(d => d.dim === '购买周期') || {}).measure || '';
+        return `<option value="${u.id}">${u.id} · 购买量${qtyM} / 周期${cycM}</option>`;
+      }).join('');
       unitBlock.classList.remove('hidden');
       dimsBlock.classList.add('hidden');
     }
@@ -527,23 +589,41 @@
       return product.sellUnits.find(u => u.id === uid) || null;
     }
 
-    // 售卖单元变化 → 展示购买量（量程/步长来自单元配置）与开始生效时间（默认今日，不可追溯）
+    // 售卖单元变化 → 展示售卖参数卡 + 购买量下拉（选项由 minQty/maxQty/stepQty 生成，参数不直接展示）+ 开始生效时间（默认今日，不可追溯）
     function onUnitChange() {
       const product = productById(document.getElementById('grant-sku').value);
       const unit = currentUnit(product);
       const dimsBlock = document.getElementById('grant-dims-block');
-      const qtyInput = document.getElementById('grant-qty-input');
+      const qtySel = document.getElementById('grant-qty-input');
+      const paramsBox = document.getElementById('grant-unit-params');
       const dateInput = document.getElementById('grant-start-date');
       hideSummary();
       if (!unit) {
         dimsBlock.classList.add('hidden');
+        paramsBox.classList.add('hidden');
         return;
       }
-      qtyInput.min = unit.minQty;
-      qtyInput.max = unit.maxQty;
-      qtyInput.step = unit.stepQty;
-      qtyInput.placeholder = `如 ${unit.minQty}`;
-      document.getElementById('grant-qty-hint').textContent = `量程 ${unit.minQty.toLocaleString()}～${unit.maxQty.toLocaleString()} 万 vTPM，步长 ${unit.stepQty.toLocaleString()}。`;
+      // 第66轮：售卖参数展示（payloadId / playground_name / 关联计费项 / 当前执行价 / 折算系数 / SLO）
+      const charge = unitCharge(unit);
+      document.getElementById('up-payload').textContent = unit.payloadId;
+      document.getElementById('up-playground').textContent = payloadPlaygroundName(unit);
+      document.getElementById('up-charge').textContent = charge ? charge.code : '—';
+      document.getElementById('up-exec').textContent = unitExecPrice(unit);
+      document.getElementById('up-factor').textContent = unit.factorRef;
+      document.getElementById('up-slo').textContent = unit.sloRef;
+      paramsBox.classList.remove('hidden');
+      // 购买量下拉：minQty 起按 stepQty 递增至 maxQty（超 100 档时降频采样至 100 档，末档钳回 maxQty）
+      const opts = [];
+      const total = Math.floor((unit.maxQty - unit.minQty) / unit.stepQty) + 1;
+      const stride = Math.max(1, Math.ceil(total / 100));
+      for (let q = unit.minQty; q <= unit.maxQty; q += unit.stepQty * stride) {
+        opts.push(Math.min(q, unit.maxQty));
+        if (q + unit.stepQty * stride > unit.maxQty && opts[opts.length - 1] < unit.maxQty) opts.push(unit.maxQty);
+      }
+      qtySel.innerHTML = '<option value="" disabled selected>请选择购买量</option>' + opts.map(q =>
+        `<option value="${q}">${q.toLocaleString()} 万 vTPM</option>`
+      ).join('');
+      document.getElementById('grant-qty-hint').textContent = `可选 ${unit.minQty.toLocaleString()}～${unit.maxQty.toLocaleString()} 万 vTPM，按 ${unit.stepQty.toLocaleString()} 递增。`;
       const today = todayStr();
       dateInput.min = today;
       dateInput.value = today;
@@ -632,7 +712,7 @@
       const space = product.spaces[spaceKey];
       const end = addDays(start, unit.cycleDays + 1);
       const note = document.getElementById('grant-note').value.trim();
-      alert(`交付成功\n\n商品：${product.name}\n售卖空间：${space ? space.name : '—'}\n售卖单元：${unit.id}（${unitDimsText(unit)}）\n购买量：${qty.toLocaleString()} 万 vTPM\n生效时间范围：${start} 00:00 ~ ${end} 00:00\n总价：${total === null ? '—' : '¥' + total.toLocaleString(undefined, { maximumFractionDigits: 2 })}\n关联工作组：${selectedPools.length ? selectedPools.map(p => p.name).join('、') : '无'}\n备注：${note || '无'}`);
+      alert(`交付成功\n\n商品：${product.name}\n售卖空间：${space ? space.name : '—'}\n售卖单元：${unit.id}（${unitDimsText(unit)}）\n购买量：${qty.toLocaleString()} 万 vTPM\n生效时间范围：${start} 00:00 ~ ${end} 00:00\n总价：${total === null ? '—' : '¥' + total.toLocaleString(undefined, { maximumFractionDigits: 2 })}\n关联工作组：${selectedPools.length ? selectedPools.map(p => wgUsageText(p)).join('、') : '无'}\n备注：${note || '无'}`);
       window.location.href = 'admin-packages.html';
     }
 
