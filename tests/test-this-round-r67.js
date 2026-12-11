@@ -1,4 +1,5 @@
-// 第67轮验证：钱包页资源包 vTPM 包三项优化——①可用范围去掉（列表卡/详情弹窗）②Pool 统一改工作组（wg- 口径，与第66轮 admin-grant/admin-packages 对齐）③交付详情改使用说明（核心=调用 API 须用新的 model_name=工作组名称:原模型名称）
+// 第67轮验证：钱包页资源包 vTPM 包优化——①可用范围去掉（列表卡/详情弹窗）②Pool 统一改工作组（wg- 口径）③交付详情改使用说明（核心=调用 API 须用新 model_name）
+// 第67轮-fix1：使用说明/详情弹窗底部按钮条整体移除（右上角 icon + 遮罩点击可关）；使用说明去掉 Serverless 超量路由提示（429 提示保留）
 const fs = require('fs');
 const { JSDOM } = require('jsdom');
 
@@ -58,9 +59,11 @@ ok(d.getElementById('modal-serverless-row').textContent.includes('超量路由 S
 ok(detailTxt.includes('资源包 ID') && detailTxt.includes('P001'), '资源包 ID 行保留');
 // 折算系数/SLO 预览入口仍可用
 ok(!d.getElementById('modal-rule-actions').classList.contains('hidden'), '折算系数/SLO 预览入口保留');
-// 按钮文案
-ok(d.getElementById('modal-actions').textContent.includes('使用说明'), '详情弹窗底部按钮 = 使用说明');
-ok(!d.getElementById('modal-actions').textContent.includes('交付详情'), '详情弹窗底部无「交付详情」');
+// fix1：底栏按钮整体移除，右上角 icon/遮罩关闭提示替代
+ok(!d.getElementById('modal-actions'), '详情弹窗底部按钮条已移除（fix1）');
+ok(!detailTxt.includes('查看监控') && !detailTxt.includes('使用说明') && !detailTxt.includes('>关闭<'), '详情弹窗无 关闭/查看监控/使用说明 按钮（fix1）');
+ok(detailTxt.includes('右上角关闭'), '含「右上角关闭或点击遮罩关闭」提示（fix1）');
+ok(!!d.querySelector('#detail-modal .fa-xmark'), '右上角关闭 icon 保留');
 w.eval("openRulePreview('factors')");
 ok(d.getElementById('rule-title').textContent === '折算系数', '折算系数预览弹窗仍正常打开');
 w.eval("closeRulePreview()");
@@ -95,15 +98,18 @@ w.eval("switchDeliveryLanguage('python')");
 ok(d.getElementById('delivery-example').textContent.includes('wg-alpha:deepseek-v4.1') && d.getElementById('delivery-example').textContent !== exBefore, 'Python 示例同步新 model_name');
 w.eval("switchDeliveryLanguage('node')");
 ok(d.getElementById('delivery-example').textContent.includes('wg-alpha:deepseek-v4.1'), 'Node.js 示例同步新 model_name');
-// 超量提示保留
-ok(d.getElementById('delivery-overflow-tip').textContent.includes('Serverless'), 'P001 超量提示保留（Serverless）');
-// 监控链接
-ok(d.getElementById('delivery-usage-link').getAttribute('href') === 'monitor.html?pkg=P001', '保留「查看监控」链接（pkg 参数）');
+// fix1：底部按钮条移除（右上角 icon/遮罩可关）
+ok(!usageTxt.includes('查看监控') && !usageTxt.includes('>关闭<'), '使用说明弹窗无 关闭/查看监控 底部按钮（fix1）');
+ok(!d.getElementById('delivery-usage-link'), ' delivery-usage-link 元素已删（fix1）');
+ok(!!d.querySelector('#delivery-modal .fa-xmark'), '右上角关闭 icon 保留');
+// 超量提示：Serverless 提示去掉（fix1），429 提示保留
+ok(!usageTxt.includes('Serverless'), '无「超量路由 Serverless」提示（fix1）');
+ok(!!d.getElementById('delivery-overflow-tip'), '429 提示容器保留（limit 包使用）');
 w.eval("closeDelivery()");
 
-// serverless=false 的包超量提示
+// serverless=false 的包超量提示仍为 429
 w.eval("openDelivery('P002')");
-ok(d.getElementById('delivery-overflow-tip').textContent.includes('429'), 'P002 超量提示 = 429 限流');
+ok(d.getElementById('delivery-overflow-tip').textContent.includes('429') && !d.getElementById('delivery-overflow-tip').classList.contains('hidden'), 'P002 超量提示 = 429 限流（保留）');
 w.eval("closeDelivery()");
 
 // ===== 4. wg- 口径全量一致性 =====
