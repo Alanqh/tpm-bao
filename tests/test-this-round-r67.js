@@ -24,14 +24,23 @@ ok(!d.querySelector('#tab-package a.sf-btn-primary'), '筛选栏区域无购买�
 
 // ===== 1. 类型筛选 → 吞吐保障列表卡 =====
 section('1. 列表卡片（vTPM 包）');
-// fix2：类型筛选在状态筛选之前
+// fix2：类型筛选在状态筛选之前 + fix5：状态只分 全部/可用
 const filterBarHtml = d.querySelector('#tab-package .flex.flex-wrap.items-center').innerHTML;
 ok(filterBarHtml.indexOf('data-filter-type') !== -1 && filterBarHtml.indexOf('data-filter-status') !== -1
   && filterBarHtml.indexOf('data-filter-type') < filterBarHtml.indexOf('data-filter-status'), '筛选栏顺序=类型在前、状态在后（fix2）');
+const statusBtns = Array.from(d.querySelectorAll('[data-filter-status]'));
+ok(statusBtns.map(b => b.dataset.filterStatus).join(',') === 'all,active', '状态筛选只分 全部/可用（fix5，used/expired 收敛）,实得 ' + statusBtns.map(b => b.dataset.filterStatus).join(','));
+ok(statusBtns[1].textContent.includes('可用'), '第二个状态按钮文案=可用');
 d.querySelector('[data-filter-type="reserved"]').click();
 const cards = Array.from(d.querySelectorAll('#my-package-grid .package-item'));
 ok(cards.length === 3, '吞吐保障筛选后 3 张卡（cancelled 不展示）,实得 ' + cards.length);
 ok(cards[0].querySelector('h3').textContent === 'DeepSeek V4.1', '首卡模型名 = DeepSeek V4.1');
+// fix5：状态=可用 时只剩 active 包
+d.querySelector('[data-filter-status="active"]').click();
+const activeCards = Array.from(d.querySelectorAll('#my-package-grid .package-item'));
+ok(activeCards.length === 2, '吞吐保障 + 可用 = 2 张卡（P001/P002）,实得 ' + activeCards.length);
+ok(activeCards.every(c => c.className.includes('active') || c.textContent.includes('生效中')), '可用状态下均为生效中卡');
+d.querySelector('[data-filter-status="all"]').click();
 
 // 1a. 可用范围去掉（列表卡）
 const cardTxt = cards[0].textContent;
@@ -70,7 +79,7 @@ ok(!d.getElementById('modal-rule-actions').classList.contains('hidden'), '折算
 // fix1：底栏按钮整体移除，右上角 icon/遮罩关闭提示替代
 ok(!d.getElementById('modal-actions'), '详情弹窗底部按钮条已移除（fix1）');
 ok(!detailTxt.includes('查看监控') && !detailTxt.includes('使用说明') && !detailTxt.includes('>关闭<'), '详情弹窗无 关闭/查看监控/使用说明 按钮（fix1）');
-ok(detailTxt.includes('右上角关闭'), '含「右上角关闭或点击遮罩关闭」提示（fix1）');
+ok(!detailTxt.includes('右上角关闭'), 'fix4：无「右上角关闭或点击遮罩区域可关闭」提示行');
 ok(!!d.querySelector('#detail-modal .fa-xmark'), '右上角关闭 icon 保留');
 w.eval("openRulePreview('factors')");
 ok(d.getElementById('rule-title').textContent === '折算系数', '折算系数预览弹窗仍正常打开');
