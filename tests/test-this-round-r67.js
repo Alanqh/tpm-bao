@@ -1,5 +1,6 @@
 // 第67轮验证：钱包页资源包 vTPM 包优化——①可用范围去掉（列表卡/详情弹窗）②Pool 统一改工作组（wg- 口径）③交付详情改使用说明（核心=调用 API 须用新 model_name）
 // 第67轮-fix1：使用说明/详情弹窗底部按钮条整体移除（右上角 icon + 遮罩点击可关）；使用说明去掉 Serverless 超量路由提示（429 提示保留）
+// 第67轮-fix3：购买按钮（#package-purchase-link 飞书表单入口）去掉
 const fs = require('fs');
 const { JSDOM } = require('jsdom');
 
@@ -17,6 +18,9 @@ w.confirm = () => true;
 section('0. 页面加载');
 ok(!d.getElementById('tab-package').classList.contains('hidden'), 'URL ?tab=package 默认展开资源包 Tab');
 ok(d.getElementById('package-active-count').textContent === '3', '生效中计数 = 3（P001/P002/P003）,实得 ' + d.getElementById('package-active-count').textContent);
+// fix3：购买按钮去掉
+ok(!d.getElementById('package-purchase-link'), '购买按钮 #package-purchase-link 已删（fix3）');
+ok(!d.querySelector('#tab-package a.sf-btn-primary'), '筛选栏区域无购买入口');
 
 // ===== 1. 类型筛选 → 吞吐保障列表卡 =====
 section('1. 列表卡片（vTPM 包）');
