@@ -249,10 +249,7 @@
           </div>
         </div>
 
-        <div class="mt-6 flex gap-3 justify-end" id="modal-actions">
-          <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-lg border border-slate-300 text-slate-600 text-sm hover:bg-slate-50">关闭</button>
-          <a id="modal-action" href="monitor.html" class="px-4 py-2 rounded-lg sf-btn-primary text-white text-sm font-medium hidden">查看监控</a>
-        </div>
+        <div class="mt-2 text-xs text-slate-400">右上角关闭或点击遮罩区域可关闭弹窗</div>
       </div>
     </div>
   </div>
@@ -324,11 +321,6 @@
 
           <!-- 注意事项 -->
           <div id="delivery-overflow-tip" class="rounded-xl p-4 text-xs leading-relaxed"></div>
-        </div>
-
-        <div class="mt-6 flex gap-3 justify-end">
-          <button type="button" onclick="closeDelivery()" class="px-4 py-2 rounded-lg border border-slate-300 text-slate-600 text-sm hover:bg-slate-50">关闭</button>
-          <a id="delivery-usage-link" href="monitor.html" class="px-4 py-2 rounded-lg sf-btn-primary text-white text-sm font-medium">查看监控</a>
         </div>
       </div>
     </div>
@@ -491,19 +483,6 @@
       ruleActions.classList.toggle('flex', isVtpm);
       rulePackage = p;
 
-      const actionsBox = document.getElementById('modal-actions');
-      if (isVtpm) {
-        actionsBox.innerHTML = `
-          <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-lg border border-slate-300 text-slate-600 text-sm hover:bg-slate-50">关闭</button>
-          <a href="monitor.html?pkg=${p.id}" class="px-4 py-2 rounded-lg sf-btn-primary text-white text-sm font-medium">查看监控</a>
-          <button type="button" onclick="openDelivery('${p.id}')" class="px-4 py-2 rounded-lg border border-slate-300 text-slate-600 text-sm hover:bg-slate-50">使用说明</button>
-        `;
-      } else {
-        actionsBox.innerHTML = `
-          <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-lg border border-slate-300 text-slate-600 text-sm hover:bg-slate-50">关闭</button>
-        `;
-      }
-
       document.getElementById('detail-modal').classList.remove('hidden');
       document.getElementById('detail-modal').classList.add('flex');
     }
@@ -660,7 +639,6 @@ for await (const chunk of stream) {
 
       document.getElementById('delivery-model').innerHTML = `${p.model} · <span class="text-slate-400 font-mono">${p.id}</span>`;
       document.getElementById('delivery-final').textContent = primaryModel;
-      document.getElementById('delivery-usage-link').href = `monitor.html?pkg=${p.id}`;
 
       document.querySelectorAll('.delivery-lang-btn').forEach(button => {
         button.classList.toggle('active', button.dataset.language === currentDeliveryLanguage);
@@ -670,9 +648,9 @@ for await (const chunk of stream) {
 
       const tip = document.getElementById('delivery-overflow-tip');
       if (p.serverless) {
-        tip.className = 'rounded-xl p-4 text-xs leading-relaxed bg-blue-50 text-blue-900 border border-blue-100';
-        tip.innerHTML = '<i class="fa-solid fa-circle-info mr-1"></i>超量请求将路由至相同模型的 Serverless 服务并按量计费。';
+        tip.classList.add('hidden');
       } else {
+        tip.classList.remove('hidden');
         tip.className = 'rounded-xl p-4 text-xs leading-relaxed bg-amber-50 text-amber-900 border border-amber-100';
         tip.innerHTML = '<i class="fa-solid fa-triangle-exclamation mr-1"></i>超量请求将返回 429。';
       }
