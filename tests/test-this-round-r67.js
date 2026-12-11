@@ -20,6 +20,10 @@ ok(d.getElementById('package-active-count').textContent === '3', '生效中计�
 
 // ===== 1. 类型筛选 → 吞吐保障列表卡 =====
 section('1. 列表卡片（vTPM 包）');
+// fix2：类型筛选在状态筛选之前
+const filterBarHtml = d.querySelector('#tab-package .flex.flex-wrap.items-center').innerHTML;
+ok(filterBarHtml.indexOf('data-filter-type') !== -1 && filterBarHtml.indexOf('data-filter-status') !== -1
+  && filterBarHtml.indexOf('data-filter-type') < filterBarHtml.indexOf('data-filter-status'), '筛选栏顺序=类型在前、状态在后（fix2）');
 d.querySelector('[data-filter-type="reserved"]').click();
 const cards = Array.from(d.querySelectorAll('#my-package-grid .package-item'));
 ok(cards.length === 3, '吞吐保障筛选后 3 张卡（cancelled 不展示）,实得 ' + cards.length);
