@@ -228,8 +228,7 @@
           <div class="space-y-2 text-sm text-slate-600">
             <p class="flex justify-between"><span class="text-slate-400">状态</span><span id="modal-status"></span></p>
             <p class="flex justify-between"><span class="text-slate-400">有效期</span><span id="modal-period"></span></p>
-            <p class="flex justify-between"><span class="text-slate-400">可用范围</span><span id="modal-scope" class="text-right max-w-[60%]"></span></p>
-            <p class="flex justify-between" id="modal-pool-row"><span class="text-slate-400">Pool</span><span id="modal-pool" class="font-mono text-xs text-slate-700"></span></p>
+            <p class="flex justify-between" id="modal-pool-row"><span class="text-slate-400">工作组</span><span id="modal-pool" class="font-mono text-xs text-slate-700"></span></p>
             <p class="flex justify-between" id="modal-serverless-row"><span class="text-slate-400">超量策略</span><span id="modal-serverless" class="text-xs text-slate-700"></span></p>
             <p class="flex justify-between"><span class="text-slate-400">资源包 ID</span><span id="modal-id" class="font-mono text-xs"></span></p>
           </div>
@@ -278,32 +277,37 @@
     </div>
   </div>
 
-  <!-- 交付详情弹窗 -->
+  <!-- 使用说明弹窗 -->
   <div id="delivery-modal" class="fixed inset-0 z-[200] hidden items-center justify-center p-4">
     <div class="absolute inset-0 bg-black/50 backdrop-blur-sm" onclick="closeDelivery()"></div>
     <div class="relative bg-white rounded-2xl shadow-2xl w-full max-w-3xl max-h-[90vh] overflow-y-auto">
       <div class="p-6">
         <div class="flex items-start justify-between mb-4">
           <div>
-            <h3 class="text-xl font-bold text-slate-900">交付详情</h3>
+            <h3 class="text-xl font-bold text-slate-900">使用说明</h3>
             <p id="delivery-model" class="text-sm text-slate-500 mt-1"></p>
           </div>
           <button type="button" onclick="closeDelivery()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-xl"></i></button>
         </div>
 
         <div class="space-y-4">
-          <!-- 最终 model_name -->
+          <!-- 专属 model_name 说明 -->
           <div class="bg-gradient-to-br from-violet-600 to-violet-800 rounded-xl p-5 text-white">
-            <p class="text-xs opacity-80 mb-2">接入 model_name</p>
+            <p class="text-xs opacity-80 mb-2">专属 model_name（请务必替换原模型名使用）</p>
             <div class="flex items-center justify-between gap-3">
               <p id="delivery-final" class="text-xl sm:text-2xl font-mono font-bold break-all"></p>
               <button type="button" onclick="copyFinalModel()" class="shrink-0 px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs font-medium"><i class="fa-regular fa-copy mr-1"></i>复制</button>
             </div>
-            <p class="text-xs opacity-75 mt-3">格式：/Pool 对象名/model</p>
+            <p class="text-xs opacity-75 mt-3">格式：工作组名称:原模型名称。资源包的预留吞吐保障仅对该 model_name 生效。</p>
           </div>
 
-          <!-- 交付关键信息 -->
-          <div id="delivery-grid" class="grid sm:grid-cols-2 gap-3 text-sm"></div>
+          <!-- 使用步骤 -->
+          <div class="bg-slate-50 rounded-xl p-4 text-sm text-slate-600 space-y-2">
+            <p class="font-medium text-slate-800">使用步骤</p>
+            <p class="flex gap-2"><span class="text-violet-600 font-medium shrink-0">1.</span><span>将现有调用中的 <span class="font-mono text-xs bg-white border border-slate-200 rounded px-1">model</span> 参数替换为上方专属 model_name；</span></p>
+            <p class="flex gap-2"><span class="text-violet-600 font-medium shrink-0">2.</span><span>请求将路由至预留资源并享受吞吐保障；</span></p>
+            <p class="flex gap-2"><span class="text-violet-600 font-medium shrink-0">3.</span><span>代码与请求格式不变，仅 model_name 变化，其余参数（API 密钥、接口地址等）无需调整。</span></p>
+          </div>
 
           <!-- 示例调用 -->
           <div>
@@ -332,7 +336,7 @@
 
   <script>
     const packages = [
-      { id: 'P001', type: 'reserved', name: '预留 vTPM', model: 'Deepseek V4 Flash 0731', amount: 30, unit: '万 vTPM', used: 0, status: 'active', period: '2026-08-01 ~ 2026-09-01', scope: 'Deepseek V4 Flash 0731 推理', pools: 'proj-alpha', serverless: true, bind: '/proj-alpha/deepseek-v4-flash-0731', factors: [
+      { id: 'P001', type: 'reserved', name: '预留 vTPM', model: 'DeepSeek V4.1', amount: 30, unit: '万 vTPM', used: 0, status: 'active', period: '2026-08-01 ~ 2026-09-01', pools: 'wg-alpha', serverless: true, bind: 'wg-alpha:deepseek-v4.1', factors: [
         { input: '0 ~ 128K', cache: '0%', output: '0 ~ 512', inputF: 1.00, cacheF: 0.20, outputF: 1.00 },
         { input: '0 ~ 128K', cache: '0%', output: '512 ~ 4K', inputF: 1.00, cacheF: 0.20, outputF: 2.00 },
         { input: '0 ~ 128K', cache: '50% ~ 100%', output: '0 ~ 512', inputF: 1.00, cacheF: 0.05, outputF: 1.00 },
@@ -340,17 +344,17 @@
         { input: '128K ~ 256K', cache: '0%', output: '0 ~ 512', inputF: 1.20, cacheF: 0.24, outputF: 1.00 },
         { input: '128K ~ 256K', cache: '50% ~ 100%', output: '0 ~ 512', inputF: 1.20, cacheF: 0.06, outputF: 1.00 }
       ]},
-      { id: 'P002', type: 'reserved', name: '预留 vTPM', model: 'GLM 5.2', amount: 20, unit: '万 vTPM', used: 0, status: 'active', period: '2026-09-01 ~ 2026-10-02', scope: 'GLM 5.2 推理', pools: 'proj-gamma', serverless: false, bind: '/proj-gamma/glm-5.2', factors: [
+      { id: 'P002', type: 'reserved', name: '预留 vTPM', model: 'GLM 4', amount: 20, unit: '万 vTPM', used: 0, status: 'active', period: '2026-09-01 ~ 2026-10-02', pools: 'wg-beta', serverless: false, bind: 'wg-beta:glm-4', factors: [
         { input: '0 ~ 128K', cache: '0%', output: '0 ~ 512', inputF: 1.00, cacheF: 0.25, outputF: 1.00 },
         { input: '0 ~ 128K', cache: '50% ~ 100%', output: '0 ~ 512', inputF: 1.00, cacheF: 0.06, outputF: 1.00 }
       ]},
-      { id: 'P003', type: 'deduction', name: 'Tokens 包', model: '通用 Tokens', amount: 1200, unit: '万 tokens', remain: 850, status: 'active', period: '2026-06-15 ~ 2026-12-15', scope: '平台按 tokens 计量计费的模型服务', bind: null },
-      { id: 'P004', type: 'deduction', name: 'Tokens 包', model: '通用 Tokens', amount: 1000, unit: '万 tokens', remain: 0, status: 'used', period: '2026-05-01 ~ 2026-07-31', scope: '平台按 tokens 计量计费的模型服务', bind: null },
-      { id: 'P005', type: 'reserved', name: '预留 vTPM', model: 'Deepseek V4 Flash 0731', amount: 10, unit: '万 vTPM', used: 0, status: 'expired', period: '2026-07-01 ~ 2026-08-01', scope: 'Deepseek V4 Flash 0731 推理', pools: 'proj-beta', serverless: false, bind: '/proj-beta/deepseek-v4-flash-0731', factors: [
+      { id: 'P003', type: 'deduction', name: 'Tokens 包', model: '通用 Tokens', amount: 1200, unit: '万 tokens', remain: 850, status: 'active', period: '2026-06-15 ~ 2026-12-15', bind: null },
+      { id: 'P004', type: 'deduction', name: 'Tokens 包', model: '通用 Tokens', amount: 1000, unit: '万 tokens', remain: 0, status: 'used', period: '2026-05-01 ~ 2026-07-31', bind: null },
+      { id: 'P005', type: 'reserved', name: '预留 vTPM', model: 'DeepSeek V4.1', amount: 10, unit: '万 vTPM', used: 0, status: 'expired', period: '2026-07-01 ~ 2026-08-01', pools: 'wg-beta', serverless: false, bind: 'wg-beta:deepseek-v4.1', factors: [
         { input: '0 ~ 128K', cache: '0%', output: '0 ~ 512', inputF: 1.00, cacheF: 0.20, outputF: 1.00 },
         { input: '0 ~ 128K', cache: '50% ~ 100%', output: '0 ~ 512', inputF: 1.00, cacheF: 0.05, outputF: 1.00 }
       ]},
-      { id: 'P006', type: 'reserved', name: '预留 vTPM', model: 'Deepseek V4 Flash 0731', amount: 10, unit: '万 vTPM', used: 0, status: 'cancelled', period: '2026-06-01 ~ 2026-07-02', scope: 'Deepseek V4 Flash 0731 推理', pools: 'proj-beta', serverless: false, bind: '/proj-beta/deepseek-v4-flash-0731', factors: [
+      { id: 'P006', type: 'reserved', name: '预留 vTPM', model: 'DeepSeek V4.1', amount: 10, unit: '万 vTPM', used: 0, status: 'cancelled', period: '2026-06-01 ~ 2026-07-02', pools: 'wg-beta', serverless: false, bind: 'wg-beta:deepseek-v4.1', factors: [
         { input: '0 ~ 128K', cache: '0%', output: '0 ~ 512', inputF: 1.00, cacheF: 0.20, outputF: 1.00 },
         { input: '0 ~ 128K', cache: '50% ~ 100%', output: '0 ~ 512', inputF: 1.00, cacheF: 0.05, outputF: 1.00 }
       ]}
@@ -427,12 +431,11 @@
               ${!isVtpm && p.status === 'active' ? `<p class="text-xs text-slate-400 mt-1">剩余 ${p.remain} ${p.unit} / 共 ${p.amount} ${p.unit}</p>` : ''}
             </div>
             <div class="border-t border-slate-100 pt-3 space-y-1 text-xs ${isGray ? 'text-slate-400' : 'text-slate-500'} mb-4">
-              <p>可用范围：${p.scope}</p>
               <p>有效期：${p.period}</p>
-              ${p.bind ? `<p>绑定：${Array.isArray(p.bind) ? p.bind.join('、') : p.bind}</p>` : `<p>ID：${p.id}</p>`}
+              ${isVtpm && p.pools ? `<p>工作组：${Array.isArray(p.pools) ? p.pools.join('、') : p.pools}</p>` : ''}
             </div>
             <div class="flex items-center gap-3 text-sm">
-              ${isVtpm ? `<a href="monitor.html?pkg=${p.id}" class="text-violet-600 hover:text-violet-700 font-medium" onclick="event.stopPropagation()">查看监控</a><button type="button" class="text-blue-600 hover:text-blue-700 font-medium" onclick="event.stopPropagation(); openDelivery('${p.id}')">交付详情</button>` : ''}
+              ${isVtpm ? `<a href="monitor.html?pkg=${p.id}" class="text-violet-600 hover:text-violet-700 font-medium" onclick="event.stopPropagation()">查看监控</a><button type="button" class="text-blue-600 hover:text-blue-700 font-medium" onclick="event.stopPropagation(); openDelivery('${p.id}')">使用说明</button>` : ''}
             </div>
           </div>
         `;
@@ -454,7 +457,6 @@
       document.getElementById('modal-amount').textContent = `${isVtpm ? p.amount : (p.remain ?? p.amount).toLocaleString()} ${p.unit}`;
       document.getElementById('modal-status').innerHTML = `<span class="px-2 py-0.5 rounded-full text-xs font-medium ${s.cls}">${s.label}</span>`;
       document.getElementById('modal-period').textContent = p.period;
-      document.getElementById('modal-scope').textContent = p.scope;
 
       document.getElementById('modal-id').textContent = p.id;
       const poolRow = document.getElementById('modal-pool-row');
@@ -494,7 +496,7 @@
         actionsBox.innerHTML = `
           <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-lg border border-slate-300 text-slate-600 text-sm hover:bg-slate-50">关闭</button>
           <a href="monitor.html?pkg=${p.id}" class="px-4 py-2 rounded-lg sf-btn-primary text-white text-sm font-medium">查看监控</a>
-          <button type="button" onclick="openDelivery('${p.id}')" class="px-4 py-2 rounded-lg border border-slate-300 text-slate-600 text-sm hover:bg-slate-50">交付详情</button>
+          <button type="button" onclick="openDelivery('${p.id}')" class="px-4 py-2 rounded-lg border border-slate-300 text-slate-600 text-sm hover:bg-slate-50">使用说明</button>
         `;
       } else {
         actionsBox.innerHTML = `
@@ -654,19 +656,11 @@ for await (const chunk of stream) {
       const p = packages.find(x => x.id === id);
       if (!p || p.type !== 'reserved' || !p.bind) return;
       const primaryModel = Array.isArray(p.bind) ? p.bind[0] : p.bind;
-      const poolText = Array.isArray(p.pools) ? p.pools[0] : p.pools;
       currentDeliveryModel = primaryModel;
 
       document.getElementById('delivery-model').innerHTML = `${p.model} · <span class="text-slate-400 font-mono">${p.id}</span>`;
       document.getElementById('delivery-final').textContent = primaryModel;
       document.getElementById('delivery-usage-link').href = `monitor.html?pkg=${p.id}`;
-
-      document.getElementById('delivery-grid').innerHTML = `
-        <div class="sf-card p-3"><p class="text-xs text-slate-400 mb-1">接入 Pool</p><p class="font-mono text-sm text-slate-800">${poolText}</p></div>
-        <div class="sf-card p-3"><p class="text-xs text-slate-400 mb-1">预留吞吐</p><p class="text-sm text-slate-800">${p.amount} ${p.unit}</p></div>
-        <div class="sf-card p-3"><p class="text-xs text-slate-400 mb-1">有效期</p><p class="text-sm text-slate-800">${p.period}</p></div>
-        <div class="sf-card p-3"><p class="text-xs text-slate-400 mb-1">超量策略</p><p class="text-sm">${p.serverless ? '<span class="text-blue-700">超量路由 Serverless，按量计费</span>' : '<span class="text-slate-500">超量限流 429</span>'}</p></div>
-      `;
 
       document.querySelectorAll('.delivery-lang-btn').forEach(button => {
         button.classList.toggle('active', button.dataset.language === currentDeliveryLanguage);
