@@ -78,13 +78,14 @@ const detailTxt = d.getElementById('detail-modal').textContent;
 ok(detailTxt.includes('工作组') && !detailTxt.includes('>Pool<'), '详情信息行 Pool → 工作组');
 ok(d.getElementById('modal-pool').textContent === 'wg-alpha', '详情工作组值 = wg-alpha');
 ok(!detailTxt.includes('可用范围'), '详情弹窗不再展示「可用范围」');
-ok(d.getElementById('modal-serverless-row').textContent.includes('超量路由 Serverless'), '超量策略行保留（Serverless）');
+ok(d.getElementById('modal-serverless-row').textContent.includes('超量路由至公共资源池'), '超量策略行文案 = 超量路由至公共资源池（第69轮批注2）');
 ok(detailTxt.includes('资源包 ID') && detailTxt.includes('pkg-fd7bdf8czadffz4b08zba08zd0f1891aa1fd'), '资源包 ID 行保留');
 // 折算系数/SLO 预览入口仍可用
 ok(!d.getElementById('modal-rule-actions').classList.contains('hidden'), '折算系数/SLO 预览入口保留');
 // fix1：底栏按钮整体移除，右上角 icon/遮罩关闭提示替代
 ok(!d.getElementById('modal-actions'), '详情弹窗底部按钮条已移除（fix1）');
-ok(!detailTxt.includes('查看监控') && !detailTxt.includes('使用说明') && !detailTxt.includes('>关闭<'), '详情弹窗无 关闭/查看监控/使用说明 按钮（fix1）');
+ok(!detailTxt.includes('查看监控') && !detailTxt.includes('>关闭<'), '详情弹窗无 查看监控/关闭 按钮（fix1）');
+ok(!!d.querySelector('#modal-notes button[onclick^="openDelivery"]'), '详情弹窗含「使用说明」跳转入口（第69轮批注6）');
 ok(!detailTxt.includes('右上角关闭'), 'fix4：无「右上角关闭或点击遮罩区域可关闭」提示行');
 ok(!!d.querySelector('#detail-modal .fa-xmark'), '右上角关闭 icon 保留');
 w.eval("openRulePreview('factors')");
@@ -107,20 +108,18 @@ ok(d.getElementById('delivery-modal').querySelector('h3').textContent === '使�
 ok(d.getElementById('delivery-final').textContent === 'wg-alpha:deepseek-v4.1', '专属 model_name = wg-alpha:deepseek-v4.1（工作组名称:原模型名称）');
 ok(usageTxt.includes('专属 model_name'), '强调「专属 model_name」');
 ok(usageTxt.includes('替换原模型名') || usageTxt.includes('替换为上方专属 model_name'), '明确提示替换原模型名使用');
-ok(usageTxt.includes('格式：工作组名称:原模型名称'), '格式说明 = 工作组名称:原模型名称');
+ok(!usageTxt.includes('格式：工作组名称:原模型名称'), '格式说明行已删（第69轮批注1）');
 // 使用步骤
-ok(usageTxt.includes('使用步骤'), '含「使用步骤」区块');
-ok(usageTxt.includes('仅 model_name 变化') || usageTxt.includes('model_name 变化'), '说明其余参数无需调整');
+ok(usageTxt.includes('使用说明'), '含「使用说明」区块（第69轮批注：原使用步骤改文案）');
+ok(!usageTxt.includes('接口地址保持'), '接口地址说明行已删（第69轮批注3）');
 // 旧 grid（接入 Pool/预留吞吐/有效期/超量策略四格）已移除
 ok(!d.getElementById('delivery-grid'), '原「交付关键信息」四格已移除');
 ok(!usageTxt.includes('接入 Pool'), '无「接入 Pool」字样');
 // 示例代码
 ok(d.getElementById('delivery-example').textContent.includes('wg-alpha:deepseek-v4.1'), 'cURL 示例的 model 参数 = 新 model_name');
-const exBefore = d.getElementById('delivery-example').textContent;
-w.eval("switchDeliveryLanguage('python')");
-ok(d.getElementById('delivery-example').textContent.includes('wg-alpha:deepseek-v4.1') && d.getElementById('delivery-example').textContent !== exBefore, 'Python 示例同步新 model_name');
-w.eval("switchDeliveryLanguage('node')");
-ok(d.getElementById('delivery-example').textContent.includes('wg-alpha:deepseek-v4.1'), 'Node.js 示例同步新 model_name');
+ok(!d.querySelector('.delivery-lang-btn'), '示例仅保留 cURL，无 Python/Node 切换按钮（第69轮）');
+ok(d.getElementById('delivery-example').textContent.trim().startsWith('curl '), '示例代码为 cURL 版本（第69轮）');
+ok(d.getElementById('delivery-example').textContent.includes('"stream": true'), 'cURL 示例包含 stream: true');
 // fix1：底部按钮条移除（右上角 icon/遮罩可关）
 ok(!usageTxt.includes('查看监控') && !usageTxt.includes('>关闭<'), '使用说明弹窗无 关闭/查看监控 底部按钮（fix1）');
 ok(!d.getElementById('delivery-usage-link'), ' delivery-usage-link 元素已删（fix1）');

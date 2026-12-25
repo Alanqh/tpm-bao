@@ -57,9 +57,6 @@
     .factor-tab:hover { color: #7C3AED; }
     .factor-tab.active { background: #fff; color: #7C3AED; font-weight: 600; box-shadow: 0 1px 2px rgba(15, 23, 42, .08); }
 
-    .delivery-lang-btn { padding: 0.25rem 0.65rem; border-radius: 0.375rem; font-size: 0.75rem; color: #475569; }
-    .delivery-lang-btn:hover { color: #7C3AED; }
-    .delivery-lang-btn.active { background: white; color: #7C3AED; font-weight: 650; box-shadow: 0 1px 2px rgba(15, 23, 42, .08); }
   </style>
 </head>
 <body class="bg-[#F8FAFC] text-slate-800">
@@ -181,7 +178,7 @@
             <div class="flex flex-wrap items-center gap-y-2 gap-x-1">
               <span class="text-xs text-slate-400 mr-1">类型</span>
               <button type="button" class="filter-btn active" data-filter-type="reserved">吞吐保障</button>
-              <button type="button" class="filter-btn" data-filter-type="deduction">额度抵扣</button>
+              <button type="button" class="filter-btn" data-filter-type="deduction">用量抵扣</button>
               <span class="text-xs text-slate-400 mx-2 hidden sm:inline">|</span>
               <span class="text-xs text-slate-400 mr-1">状态</span>
               <button type="button" class="filter-btn active" data-filter-status="all">全部</button>
@@ -202,8 +199,8 @@
     <div class="absolute inset-0 bg-black/50 backdrop-blur-sm" onclick="closeModal()"></div>
     <div class="relative bg-white rounded-2xl shadow-2xl w-full max-w-xl max-h-[90vh] overflow-y-auto overflow-x-hidden">
       <!-- 右上角状态飘带（斜切色带，右上角留白放关闭按钮） -->
-      <div class="absolute top-0 right-0 w-44 h-44 overflow-hidden pointer-events-none z-10 rounded-tr-2xl">
-        <span id="modal-status" class="absolute top-[62px] -right-[48px] w-[200px] text-center rotate-45 text-white text-xs font-medium py-1.5 tracking-widest"></span>
+      <div class="absolute top-0 right-0 w-48 h-48 overflow-hidden pointer-events-none z-10 rounded-tr-2xl">
+        <span id="modal-status" class="absolute top-[34px] -right-[66px] w-[230px] text-center rotate-45 text-white text-[11px] font-medium py-1 tracking-[0.2em]"></span>
       </div>
       <button type="button" onclick="closeModal()" class="absolute top-4 right-4 z-20 text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-xl"></i></button>
       <div class="p-6 sm:p-7">
@@ -250,7 +247,6 @@
               <span class="w-8 h-8 rounded-lg bg-blue-100 text-blue-600 flex items-center justify-center shrink-0"><i class="fa-solid fa-table-cells"></i></span>
               <span class="min-w-0">
                 <span class="block text-xs font-medium text-slate-800">折算系数</span>
-                <span class="block text-[11px] text-slate-400">按输入长度、缓存命中率与输出长度分档查看</span>
               </span>
               <i class="fa-solid fa-chevron-right text-[10px] text-slate-300 ml-auto shrink-0"></i>
             </button>
@@ -258,7 +254,6 @@
               <span class="w-8 h-8 rounded-lg bg-violet-100 text-violet-600 flex items-center justify-center shrink-0"><i class="fa-solid fa-shield-halved"></i></span>
               <span class="min-w-0">
                 <span class="block text-xs font-medium text-slate-800">SLO 赔付规则</span>
-                <span class="block text-[11px] text-slate-400">可用性与延迟不达标时的赔付标准</span>
               </span>
               <i class="fa-solid fa-chevron-right text-[10px] text-slate-300 ml-auto shrink-0"></i>
             </button>
@@ -286,9 +281,6 @@
           <button type="button" onclick="closeRulePreview()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-xl"></i></button>
         </div>
         <div id="rule-body" class="space-y-4"></div>
-        <div class="mt-6 flex justify-end">
-          <button type="button" onclick="closeRulePreview()" class="px-4 py-2 rounded-lg border border-slate-300 text-slate-600 text-sm hover:bg-slate-50">关闭</button>
-        </div>
       </div>
     </div>
   </div>
@@ -309,31 +301,26 @@
         <div class="space-y-4">
           <!-- 专属 model_name 说明 -->
           <div class="bg-gradient-to-br from-violet-600 to-violet-800 rounded-xl p-5 text-white">
-            <p class="text-xs opacity-80 mb-2">专属 model_name（请务必替换原模型名使用）</p>
+            <p class="text-xs opacity-80 mb-2">专属 model_name</p>
             <div class="flex items-center justify-between gap-3">
               <p id="delivery-final" class="text-xl sm:text-2xl font-mono font-bold break-all"></p>
               <button type="button" onclick="copyFinalModel()" class="shrink-0 px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs font-medium"><i class="fa-regular fa-copy mr-1"></i>复制</button>
             </div>
-            <p class="text-xs opacity-75 mt-3">格式：工作组名称:原模型名称。资源包的预留吞吐保障仅对该 model_name 生效。</p>
           </div>
 
           <!-- 使用步骤 -->
           <div class="bg-slate-50 rounded-xl p-4 text-sm text-slate-600 space-y-2">
-            <p class="font-medium text-slate-800">使用步骤</p>
+            <p class="font-medium text-slate-800">使用说明</p>
             <p class="flex gap-2"><span class="text-violet-600 font-medium shrink-0">1.</span><span>将现有调用中的 <span class="font-mono text-xs bg-white border border-slate-200 rounded px-1">model</span> 参数替换为上方专属 model_name；</span></p>
-            <p class="flex gap-2"><span class="text-violet-600 font-medium shrink-0">2.</span><span>接口地址保持 <span class="font-mono text-xs bg-white border border-slate-200 rounded px-1">https://api.siliconflow.cn/v1</span>，API 密钥等其余参数无需调整，代码与请求格式不变，仅 model_name 变化；</span></p>
-            <p class="flex gap-2"><span class="text-violet-600 font-medium shrink-0">3.</span><span>请求将自动路由至预留资源并享受吞吐保障，无需额外配置。</span></p>
+            <p class="flex gap-2"><span class="text-violet-600 font-medium shrink-0">2.</span><span>请使用流式请求（<span class="font-mono text-xs bg-white border border-slate-200 rounded px-1">stream: true</span>）；非流式请求不支持使用预留 vTPM 包。</span></p>
+            <p class="flex gap-2"><span class="text-violet-600 font-medium shrink-0">3.</span><span>使用过程中将按照折算系数计算 vTPM 消耗，额度内保障吞吐；<button type="button" class="text-violet-600 hover:text-violet-700 underline underline-offset-2" onclick="openRulePreview('factors')">查看折算系数</button></span></p>
           </div>
 
-          <!-- 示例调用 -->
+          <!-- 示例调用（仅 cURL） -->
           <div>
             <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-              <p class="text-sm font-medium text-slate-900">示例</p>
-              <div class="inline-flex p-0.5 rounded-lg bg-slate-100">
-                <button type="button" class="delivery-lang-btn active" data-language="curl" onclick="switchDeliveryLanguage('curl')">cURL</button>
-                <button type="button" class="delivery-lang-btn" data-language="python" onclick="switchDeliveryLanguage('python')">Python</button>
-                <button type="button" class="delivery-lang-btn" data-language="node" onclick="switchDeliveryLanguage('node')">Node.js</button>
-              </div>
+              <p class="text-sm font-medium text-slate-900">示例（cURL）</p>
+              <button type="button" id="delivery-example-copy" onclick="copyDeliveryExample()" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-200 text-slate-500 text-xs hover:text-violet-600 hover:border-violet-300"><i class="fa-regular fa-copy"></i>复制</button>
             </div>
             <pre id="delivery-example" class="bg-slate-900 text-slate-100 rounded-lg p-4 text-xs font-mono overflow-x-auto leading-relaxed"></pre>
           </div>
@@ -466,7 +453,7 @@
         const grayIconBg = isGray ? 'bg-slate-100 text-slate-400' : iconBg;
         const textColor = isGray ? 'text-slate-500' : 'text-slate-900';
         const amountColor = isGray ? 'text-slate-400' : 'text-slate-900';
-        const typeLabel = isVtpm ? '吞吐保障' : '额度抵扣';
+        const typeLabel = isVtpm ? '吞吐保障' : '用量抵扣';
         const typeBadgeCls = isVtpm ? 'bg-blue-50 text-blue-700' : 'bg-green-50 text-green-700';
         const grayBadgeCls = isGray ? 'bg-slate-100 text-slate-400' : typeBadgeCls;
 
@@ -530,7 +517,7 @@
     // 复制资源包 ID
     function copyPackageId() {
       const text = document.getElementById('modal-id').textContent.trim();
-      if (navigator.clipboard) navigator.clipboard.writeText(text);
+      if (navigator.clipboard) { const pr = navigator.clipboard.writeText(text); if (pr && pr.catch) pr.catch(() => {}); }
       const btn = event.currentTarget;
       const icon = btn.querySelector('i');
       icon.className = 'fa-solid fa-check text-xs text-emerald-500';
@@ -551,7 +538,7 @@
       // 右上角斜飘带：按状态着色
       const ribbon = document.getElementById('modal-status');
       ribbon.textContent = s.label;
-      ribbon.className = `absolute top-[62px] -right-[48px] w-[200px] text-center rotate-45 text-white text-xs font-medium py-1.5 tracking-widest ${ribbonBg(p.status)}`;
+      ribbon.className = `absolute top-[34px] -right-[66px] w-[230px] text-center rotate-45 text-white text-[11px] font-medium py-1 tracking-[0.2em] ${ribbonBg(p.status)}`;
       // 有效期精确到秒（period 形如 "2026-08-01 ~ 2026-09-01"）
       document.getElementById('modal-period').textContent = fmtPeriodPrecise(p.period);
 
@@ -567,7 +554,7 @@
       if (isVtpm) {
         serverlessRow.classList.remove('hidden');
         document.getElementById('modal-serverless').textContent = p.serverless
-          ? '超量路由 Serverless，按量计费'
+          ? '超量路由至公共资源池，按量计费'
           : '超量限流 429';
       } else {
         serverlessRow.classList.add('hidden');
@@ -591,7 +578,7 @@
         ? [
             '<p>· 请在有效期内使用，逾期未使用部分不予退还；</p>',
             '<p>· 不可出售、转让或折抵现金；</p>',
-            '<p>· 预留吞吐保障仅对「工作组名称:原模型名称」格式的专属 model_name 生效。</p>'
+            '<p>· 预留 vTPM 包具体使用方式请查看 <button type="button" class="text-violet-600 hover:text-violet-700 underline underline-offset-2" onclick="openDelivery(\'' + p.id + '\')">使用说明</button>。</p>'
           ].join('')
         : [
             '<p>· 适用于平台按 token 计量计费的模型服务；</p>',
@@ -622,15 +609,16 @@
         body.innerHTML = `
           <div class="rounded-xl bg-slate-50 border border-slate-200 p-3 text-xs text-slate-600 leading-relaxed">
             <p class="font-medium text-slate-800 mb-1">折算系数是什么</p>
-            <p>请求的计费 vTPM 消耗 = 未命中缓存输入量 × <b>输入未命中系数</b> + 命中缓存输入量 × <b>输入命中系数</b> + 输出量 × <b>输出系数</b>。系数按请求的输入长度、缓存命中率和输出长度分档查表，取对应档位。</p>
+            <p>在<b>分钟级滑动窗口</b>内，请求的计费 vTPM 消耗 = 未命中缓存输入量 × <b>输入未命中系数</b> + 命中缓存输入量 × <b>输入命中系数</b> + 输出量 × <b>输出系数</b>。系数按请求的输入长度、缓存命中率和输出长度分档查表，取对应档位；<b>表格内区间左闭右开</b>。</p>
           </div>
-          <div class="factor-tab-bar" id="factor-tab-bar">
-            <button type="button" class="factor-tab" data-factor-tab="miss" onclick="switchFactorTab('miss')">输入未命中系数</button>
-            <button type="button" class="factor-tab" data-factor-tab="hit" onclick="switchFactorTab('hit')">输入命中系数</button>
-            <button type="button" class="factor-tab" data-factor-tab="output" onclick="switchFactorTab('output')">输出系数</button>
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="factor-tab-bar" id="factor-tab-bar">
+              <button type="button" class="factor-tab" data-factor-tab="miss" onclick="switchFactorTab('miss')">输入未命中系数</button>
+              <button type="button" class="factor-tab" data-factor-tab="hit" onclick="switchFactorTab('hit')">输入命中系数</button>
+              <button type="button" class="factor-tab" data-factor-tab="output" onclick="switchFactorTab('output')">输出系数</button>
+            </div>
           </div>
           <div id="factor-tab-body"></div>
-          <p class="text-xs text-slate-500">区间左闭右开；预留 vTPM 一经售出，其上的折算系数直接绑定，订单生效后保持不变。</p>
         `;
         switchFactorTab('miss');
       } else {
@@ -825,48 +813,10 @@
       modal.classList.remove('flex');
     }
 
-    let currentDeliveryLanguage = 'curl';
     let currentDeliveryModel = '';
 
-    function buildDeliveryExample(language, model) {
-      if (language === 'python') {
-        return `from openai import OpenAI
-
-client = OpenAI(
-    api_key="YOUR_API_KEY",
-    base_url="https://api.siliconflow.cn/v1"
-)
-
-stream = client.chat.completions.create(
-    model="${model}",
-    messages=[{"role": "user", "content": "你好"}],
-    stream=True
-)
-
-for chunk in stream:
-    if chunk.choices[0].delta.content:
-        print(chunk.choices[0].delta.content, end="")`;
-      }
-
-      if (language === 'node') {
-        return `import OpenAI from "openai";
-
-const client = new OpenAI({
-  apiKey: "YOUR_API_KEY",
-  baseURL: "https://api.siliconflow.cn/v1"
-});
-
-const stream = await client.chat.completions.create({
-  model: "${model}",
-  messages: [{ role: "user", content: "你好" }],
-  stream: true
-});
-
-for await (const chunk of stream) {
-  process.stdout.write(chunk.choices[0]?.delta?.content || "");
-}`;
-      }
-
+    // 使用说明示例：仅 cURL 版本
+    function buildDeliveryExample(model) {
       return `curl https://api.siliconflow.cn/v1/chat/completions \\
   -H "Authorization: Bearer YOUR_API_KEY" \\
   -H "Content-Type: application/json" \\
@@ -879,16 +829,6 @@ for await (const chunk of stream) {
   }'`;
     }
 
-    function switchDeliveryLanguage(language) {
-      if (!currentDeliveryModel) return;
-      currentDeliveryLanguage = language;
-      document.querySelectorAll('.delivery-lang-btn').forEach(button => {
-        button.classList.toggle('active', button.dataset.language === language);
-      });
-      document.getElementById('delivery-example').textContent =
-        buildDeliveryExample(language, currentDeliveryModel);
-    }
-
     function openDelivery(id) {
       const p = packages.find(x => x.id === id);
       if (!p || p.type !== 'reserved' || !p.bind) return;
@@ -897,18 +837,15 @@ for await (const chunk of stream) {
 
       document.getElementById('delivery-model').innerHTML = `${p.model} · <span class="text-slate-400 font-mono">${p.id}</span>`;
       document.getElementById('delivery-final').textContent = primaryModel;
+      rulePackage = p;
 
-      document.querySelectorAll('.delivery-lang-btn').forEach(button => {
-        button.classList.toggle('active', button.dataset.language === currentDeliveryLanguage);
-      });
       document.getElementById('delivery-example').textContent =
-        buildDeliveryExample(currentDeliveryLanguage, primaryModel);
+        buildDeliveryExample(primaryModel);
 
       const tip = document.getElementById('delivery-overflow-tip');
       if (p.serverless) {
-        tip.classList.remove('hidden');
-        tip.className = 'rounded-xl p-4 text-xs leading-relaxed bg-slate-50 text-slate-600 border border-slate-200';
-        tip.innerHTML = '<i class="fa-solid fa-circle-info mr-1"></i>超出预留吞吐的请求将自动按量计费，超出部分不享受吞吐保障。';
+        tip.classList.add('hidden');
+        tip.innerHTML = '';
       } else {
         tip.classList.remove('hidden');
         tip.className = 'rounded-xl p-4 text-xs leading-relaxed bg-amber-50 text-amber-900 border border-amber-100';
@@ -926,10 +863,20 @@ for await (const chunk of stream) {
       modal.classList.remove('flex');
     }
 
+    function copyDeliveryExample() {
+      const text = document.getElementById('delivery-example').textContent;
+      if (navigator.clipboard) { const pr = navigator.clipboard.writeText(text); if (pr && pr.catch) pr.catch(() => {}); }
+      const btn = document.getElementById('delivery-example-copy');
+      const original = btn.innerHTML;
+      btn.innerHTML = '<i class="fa-solid fa-check"></i>已复制';
+      setTimeout(() => { btn.innerHTML = original; }, 1500);
+    }
+
     function copyFinalModel() {
       const text = document.getElementById('delivery-final').textContent.trim();
       if (navigator.clipboard) {
-        navigator.clipboard.writeText(text);
+        const pr = navigator.clipboard.writeText(text);
+        if (pr && pr.catch) pr.catch(() => {});
       }
       const btn = event.currentTarget;
       const original = btn.innerHTML;
