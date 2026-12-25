@@ -227,11 +227,6 @@
               <span class="text-slate-400">有效期：</span>
               <span id="modal-period" class="text-slate-600"></span>
             </p>
-            <p class="flex items-center gap-2">
-              <span class="text-slate-400">资源包 ID：</span>
-              <span id="modal-id" class="font-mono text-xs text-slate-600"></span>
-              <button type="button" onclick="copyPackageId()" class="text-slate-400 hover:text-violet-600" title="复制 ID"><i class="fa-regular fa-copy text-xs"></i></button>
-            </p>
             <p class="flex items-center gap-2" id="modal-pool-row">
               <span class="text-slate-400">工作组：</span>
               <span id="modal-pool" class="font-mono text-xs text-slate-600"></span>
@@ -239,6 +234,11 @@
             <p class="flex items-center gap-2" id="modal-serverless-row">
               <span class="text-slate-400">超量策略：</span>
               <span id="modal-serverless" class="text-slate-600"></span>
+            </p>
+            <p class="flex items-center gap-2">
+              <span class="text-slate-400">ID：</span>
+              <span id="modal-id" class="font-mono text-xs text-slate-600"></span>
+              <button type="button" onclick="copyPackageId()" class="text-slate-400 hover:text-violet-600" title="复制 ID"><i class="fa-regular fa-copy text-xs"></i></button>
             </p>
           </div>
 
@@ -514,7 +514,7 @@
       return `${withStart} ~ ${withEnd}`;
     }
 
-    // 复制资源包 ID
+    // 复制 ID
     function copyPackageId() {
       const text = document.getElementById('modal-id').textContent.trim();
       if (navigator.clipboard) { const pr = navigator.clipboard.writeText(text); if (pr && pr.catch) pr.catch(() => {}); }

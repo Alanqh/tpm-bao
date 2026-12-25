@@ -79,7 +79,7 @@ ok(detailTxt.includes('工作组') && !detailTxt.includes('>Pool<'), '详情信�
 ok(d.getElementById('modal-pool').textContent === 'wg-alpha', '详情工作组值 = wg-alpha');
 ok(!detailTxt.includes('可用范围'), '详情弹窗不再展示「可用范围」');
 ok(d.getElementById('modal-serverless-row').textContent.includes('超量路由至公共资源池'), '超量策略行文案 = 超量路由至公共资源池（第69轮批注2）');
-ok(detailTxt.includes('资源包 ID') && detailTxt.includes('pkg-fd7bdf8czadffz4b08zba08zd0f1891aa1fd'), '资源包 ID 行保留');
+ok(detailTxt.includes('ID：') && detailTxt.includes('pkg-fd7bdf8czadffz4b08zba08zd0f1891aa1fd'), 'ID 行保留（第70轮批注：文案改 ID）');
 // 折算系数/SLO 预览入口仍可用
 ok(!d.getElementById('modal-rule-actions').classList.contains('hidden'), '折算系数/SLO 预览入口保留');
 // fix1：底栏按钮整体移除，右上角 icon/遮罩关闭提示替代
