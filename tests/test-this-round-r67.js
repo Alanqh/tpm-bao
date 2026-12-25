@@ -17,7 +17,9 @@ w.confirm = () => true;
 // ===== 0. 页面加载默认 = 资源包 Tab =====
 section('0. 页面加载');
 ok(!d.getElementById('tab-package').classList.contains('hidden'), 'URL ?tab=package 默认展开资源包 Tab');
-ok(d.getElementById('package-active-count').textContent === '3', '生效中计数 = 3（P001/P002/P003）,实得 ' + d.getElementById('package-active-count').textContent);
+// 第69轮：资源包顶部卡不再展示计数（数字与「个生效中」文案均已去掉）
+ok(!d.getElementById('package-active-count'), '顶部资源包卡无生效中计数元素（第69轮）');
+ok(!d.querySelector('[data-tab="package"]').textContent.includes('个生效中'), '顶部资源包卡不再展示「个生效中」文案（第69轮）');
 // fix3：购买按钮去掉
 ok(!d.getElementById('package-purchase-link'), '购买按钮 #package-purchase-link 已删（fix3）');
 ok(!d.querySelector('#tab-package a.sf-btn-primary'), '筛选栏区域无购买入口');
@@ -28,6 +30,10 @@ section('1. 列表卡片（vTPM 包）');
 const filterBarHtml = d.querySelector('#tab-package .flex.flex-wrap.items-center').innerHTML;
 ok(filterBarHtml.indexOf('data-filter-type') !== -1 && filterBarHtml.indexOf('data-filter-status') !== -1
   && filterBarHtml.indexOf('data-filter-type') < filterBarHtml.indexOf('data-filter-status'), '筛选栏顺序=类型在前、状态在后（fix2）');
+// 第69轮：吞吐保障排在额度抵扣前面
+const typeBtns = Array.from(d.querySelectorAll('[data-filter-type]'));
+ok(typeBtns.map(b => b.dataset.filterType).join(',') === 'reserved,deduction', '类型筛选顺序=吞吐保障在前、额度抵扣在后（第69轮）,实得 ' + typeBtns.map(b => b.dataset.filterType).join(','));
+ok(typeBtns[0].classList.contains('active'), '默认选中吞吐保障（第69轮）');
 const statusBtns = Array.from(d.querySelectorAll('[data-filter-status]'));
 ok(statusBtns.map(b => b.dataset.filterStatus).join(',') === 'all,active', '状态筛选只分 全部/可用（fix5，used/expired 收敛）,实得 ' + statusBtns.map(b => b.dataset.filterStatus).join(','));
 ok(statusBtns[1].textContent.includes('可用'), '第二个状态按钮文案=可用');
@@ -56,7 +62,7 @@ ok(cardTxt.includes('有效期'), '有效期为首个信息行');
 const actionsHtml = cards[0].innerHTML;
 ok(actionsHtml.includes('>使用说明<'), '列表卡片按钮文案 = 使用说明');
 ok(!actionsHtml.includes('交付详情'), '列表卡片无「交付详情」文案');
-ok(actionsHtml.includes('monitor.html?pkg=P001'), '列表卡片保留「查看监控」入口');
+ok(actionsHtml.includes('monitor.html?pkg=pkg-fd7bdf8czadffz4b08zba08zd0f1891aa1fd'), '列表卡片保留「查看监控」入口');
 
 // 1d. 额度抵扣卡片无工作组行（Tokens 包）
 d.querySelector('[data-filter-type="deduction"]').click();
@@ -67,13 +73,13 @@ ok(dedCards[0].textContent.includes('有效期'), '额度抵扣卡片保留有�
 
 // ===== 2. 详情弹窗 =====
 section('2. 详情弹窗');
-w.eval("openDetail('P001')");
+w.eval("openDetail('pkg-fd7bdf8czadffz4b08zba08zd0f1891aa1fd')");
 const detailTxt = d.getElementById('detail-modal').textContent;
 ok(detailTxt.includes('工作组') && !detailTxt.includes('>Pool<'), '详情信息行 Pool → 工作组');
 ok(d.getElementById('modal-pool').textContent === 'wg-alpha', '详情工作组值 = wg-alpha');
 ok(!detailTxt.includes('可用范围'), '详情弹窗不再展示「可用范围」');
 ok(d.getElementById('modal-serverless-row').textContent.includes('超量路由 Serverless'), '超量策略行保留（Serverless）');
-ok(detailTxt.includes('资源包 ID') && detailTxt.includes('P001'), '资源包 ID 行保留');
+ok(detailTxt.includes('资源包 ID') && detailTxt.includes('pkg-fd7bdf8czadffz4b08zba08zd0f1891aa1fd'), '资源包 ID 行保留');
 // 折算系数/SLO 预览入口仍可用
 ok(!d.getElementById('modal-rule-actions').classList.contains('hidden'), '折算系数/SLO 预览入口保留');
 // fix1：底栏按钮整体移除，右上角 icon/遮罩关闭提示替代
@@ -93,7 +99,7 @@ w.eval("closeModal()");
 
 // ===== 3. 使用说明弹窗（原交付详情）=====
 section('3. 使用说明弹窗');
-w.eval("openDelivery('P001')");
+w.eval("openDelivery('pkg-fd7bdf8czadffz4b08zba08zd0f1891aa1fd')");
 const usageTxt = d.getElementById('delivery-modal').textContent;
 // 标题
 ok(d.getElementById('delivery-modal').querySelector('h3').textContent === '使用说明', '弹窗标题 = 使用说明');

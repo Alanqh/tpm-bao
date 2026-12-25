@@ -52,6 +52,11 @@
     .package-type-badge { display: inline-flex; align-items: center; gap: 0.375rem; padding: 0.25rem 0.625rem; border-radius: 9999px; font-size: 0.75rem; font-weight: 500; }
     .usage-bar { width: 100%; background: #F1F5F9; border-radius: 9999px; height: 6px; overflow: hidden; }
     .usage-bar-fill { height: 100%; border-radius: 9999px; transition: width 0.3s ease; }
+    .factor-tab-bar { display: inline-flex; padding: 0.2rem; border-radius: 0.65rem; background: #F1F5F9; gap: 0.15rem; }
+    .factor-tab { padding: 0.4rem 0.9rem; border-radius: 0.5rem; font-size: 0.78rem; color: #475569; transition: all 0.15s; white-space: nowrap; cursor: pointer; }
+    .factor-tab:hover { color: #7C3AED; }
+    .factor-tab.active { background: #fff; color: #7C3AED; font-weight: 600; box-shadow: 0 1px 2px rgba(15, 23, 42, .08); }
+
     .delivery-lang-btn { padding: 0.25rem 0.65rem; border-radius: 0.375rem; font-size: 0.75rem; color: #475569; }
     .delivery-lang-btn:hover { color: #7C3AED; }
     .delivery-lang-btn.active { background: white; color: #7C3AED; font-weight: 650; box-shadow: 0 1px 2px rgba(15, 23, 42, .08); }
@@ -152,7 +157,6 @@
             <div class="w-8 h-8 rounded-full bg-orange-50 text-orange-500 flex items-center justify-center"><i class="fa-solid fa-box-open"></i></div>
             <span class="text-sm font-medium text-slate-700">资源包</span>
           </div>
-          <p class="text-2xl font-bold text-slate-900 pct-number"><span id="package-active-count">0</span> <span class="text-base font-normal text-slate-500">个生效中</span></p>
         </button>
       </div>
 
@@ -176,8 +180,8 @@
           <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-4 mb-6">
             <div class="flex flex-wrap items-center gap-y-2 gap-x-1">
               <span class="text-xs text-slate-400 mr-1">类型</span>
-              <button type="button" class="filter-btn active" data-filter-type="deduction">额度抵扣</button>
-              <button type="button" class="filter-btn" data-filter-type="reserved">吞吐保障</button>
+              <button type="button" class="filter-btn active" data-filter-type="reserved">吞吐保障</button>
+              <button type="button" class="filter-btn" data-filter-type="deduction">额度抵扣</button>
               <span class="text-xs text-slate-400 mx-2 hidden sm:inline">|</span>
               <span class="text-xs text-slate-400 mr-1">状态</span>
               <button type="button" class="filter-btn active" data-filter-status="all">全部</button>
@@ -196,21 +200,20 @@
   <!-- 详情弹窗 -->
   <div id="detail-modal" class="fixed inset-0 z-[200] hidden items-center justify-center p-4">
     <div class="absolute inset-0 bg-black/50 backdrop-blur-sm" onclick="closeModal()"></div>
-    <div class="relative bg-white rounded-2xl shadow-2xl w-full max-w-4xl max-h-[90vh] overflow-y-auto">
-      <div class="p-6">
-        <div class="flex items-start justify-between mb-4">
-          <div>
-            <h3 id="modal-title" class="text-xl font-bold text-slate-900"></h3>
-            <span id="modal-type" class="inline-block px-2 py-0.5 rounded text-xs font-medium mt-1.5"></span>
-          </div>
-          <button type="button" onclick="closeModal()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-xl"></i></button>
+    <div class="relative bg-white rounded-2xl shadow-2xl w-full max-w-xl max-h-[90vh] overflow-y-auto overflow-x-hidden">
+      <!-- 右上角状态飘带（斜切色带，右上角留白放关闭按钮） -->
+      <div class="absolute top-0 right-0 w-44 h-44 overflow-hidden pointer-events-none z-10 rounded-tr-2xl">
+        <span id="modal-status" class="absolute top-[62px] -right-[48px] w-[200px] text-center rotate-45 text-white text-xs font-medium py-1.5 tracking-widest"></span>
+      </div>
+      <button type="button" onclick="closeModal()" class="absolute top-4 right-4 z-20 text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-xl"></i></button>
+      <div class="p-6 sm:p-7">
+        <div class="flex items-center gap-2.5 mb-6 pr-14">
+          <span id="modal-icon" class="w-8 h-8 rounded-full bg-violet-50 text-violet-600 flex items-center justify-center shrink-0"><i class="fa-solid fa-microchip"></i></span>
+          <h3 id="modal-title" class="text-lg font-semibold text-slate-900 truncate"></h3>
         </div>
 
         <div class="space-y-4">
-          <div class="bg-slate-50 rounded-xl p-4">
-            <p id="modal-amount-label" class="text-xs text-slate-500 mb-1"></p>
-            <p id="modal-amount" class="text-2xl font-bold text-slate-900"></p>
-          </div>
+          <p id="modal-amount" class="text-4xl sm:text-[42px] leading-none font-bold text-slate-700 tracking-tight"></p>
 
           <div id="modal-progress-wrap" class="hidden">
             <div class="flex justify-between text-sm mb-1">
@@ -222,27 +225,48 @@
             </div>
           </div>
 
-          <div class="space-y-2 text-sm text-slate-600">
-            <p class="flex justify-between"><span class="text-slate-400">状态</span><span id="modal-status"></span></p>
-            <p class="flex justify-between"><span class="text-slate-400">有效期</span><span id="modal-period"></span></p>
-            <p class="flex justify-between" id="modal-pool-row"><span class="text-slate-400">工作组</span><span id="modal-pool" class="font-mono text-xs text-slate-700"></span></p>
-            <p class="flex justify-between" id="modal-serverless-row"><span class="text-slate-400">超量策略</span><span id="modal-serverless" class="text-xs text-slate-700"></span></p>
-            <p class="flex justify-between"><span class="text-slate-400">资源包 ID</span><span id="modal-id" class="font-mono text-xs"></span></p>
+          <div class="space-y-1.5 text-sm text-slate-500">
+            <p class="flex flex-wrap gap-x-2">
+              <span class="text-slate-400">有效期：</span>
+              <span id="modal-period" class="text-slate-600"></span>
+            </p>
+            <p class="flex items-center gap-2">
+              <span class="text-slate-400">资源包 ID：</span>
+              <span id="modal-id" class="font-mono text-xs text-slate-600"></span>
+              <button type="button" onclick="copyPackageId()" class="text-slate-400 hover:text-violet-600" title="复制 ID"><i class="fa-regular fa-copy text-xs"></i></button>
+            </p>
+            <p class="flex items-center gap-2" id="modal-pool-row">
+              <span class="text-slate-400">工作组：</span>
+              <span id="modal-pool" class="font-mono text-xs text-slate-600"></span>
+            </p>
+            <p class="flex items-center gap-2" id="modal-serverless-row">
+              <span class="text-slate-400">超量策略：</span>
+              <span id="modal-serverless" class="text-slate-600"></span>
+            </p>
           </div>
 
-          <div id="modal-rule-actions" class="hidden flex flex-wrap gap-2">
-            <button type="button" onclick="openRulePreview('factors')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-blue-200 text-blue-700 text-xs hover:bg-blue-50">
-              <i class="fa-solid fa-table-cells"></i>折算系数预览
+          <div id="modal-rule-actions" class="hidden flex flex-col sm:flex-row gap-2">
+            <button type="button" onclick="openRulePreview('factors')" class="flex-1 flex items-center gap-3 px-3 py-2.5 rounded-xl border border-slate-200 hover:border-blue-300 hover:bg-blue-50/50 text-left transition-colors">
+              <span class="w-8 h-8 rounded-lg bg-blue-100 text-blue-600 flex items-center justify-center shrink-0"><i class="fa-solid fa-table-cells"></i></span>
+              <span class="min-w-0">
+                <span class="block text-xs font-medium text-slate-800">折算系数</span>
+                <span class="block text-[11px] text-slate-400">按输入长度、缓存命中率与输出长度分档查看</span>
+              </span>
+              <i class="fa-solid fa-chevron-right text-[10px] text-slate-300 ml-auto shrink-0"></i>
             </button>
-            <button type="button" onclick="openRulePreview('slo')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-violet-200 text-violet-700 text-xs hover:bg-violet-50">
-              <i class="fa-solid fa-shield-halved"></i>SLO 赔付预览
+            <button type="button" onclick="openRulePreview('slo')" class="flex-1 flex items-center gap-3 px-3 py-2.5 rounded-xl border border-slate-200 hover:border-violet-300 hover:bg-violet-50/50 text-left transition-colors">
+              <span class="w-8 h-8 rounded-lg bg-violet-100 text-violet-600 flex items-center justify-center shrink-0"><i class="fa-solid fa-shield-halved"></i></span>
+              <span class="min-w-0">
+                <span class="block text-xs font-medium text-slate-800">SLO 赔付规则</span>
+                <span class="block text-[11px] text-slate-400">可用性与延迟不达标时的赔付标准</span>
+              </span>
+              <i class="fa-solid fa-chevron-right text-[10px] text-slate-300 ml-auto shrink-0"></i>
             </button>
           </div>
 
-          <div class="bg-slate-50 rounded-xl p-4 text-xs text-slate-500 space-y-1">
-            <p>· 适用于符合条件的资源抵扣；</p>
-            <p>· 请在有效期内使用，逾期未使用部分不予退还；</p>
-            <p>· 不可出售、转让或折抵现金。</p>
+          <!-- 浅紫说明块（参考布局） -->
+          <div class="rounded-xl bg-[#F4F2FF] p-4">
+            <div id="modal-notes" class="space-y-1.5 text-xs text-slate-500"></div>
           </div>
         </div>
       </div>
@@ -297,8 +321,8 @@
           <div class="bg-slate-50 rounded-xl p-4 text-sm text-slate-600 space-y-2">
             <p class="font-medium text-slate-800">使用步骤</p>
             <p class="flex gap-2"><span class="text-violet-600 font-medium shrink-0">1.</span><span>将现有调用中的 <span class="font-mono text-xs bg-white border border-slate-200 rounded px-1">model</span> 参数替换为上方专属 model_name；</span></p>
-            <p class="flex gap-2"><span class="text-violet-600 font-medium shrink-0">2.</span><span>请求将路由至预留资源并享受吞吐保障；</span></p>
-            <p class="flex gap-2"><span class="text-violet-600 font-medium shrink-0">3.</span><span>代码与请求格式不变，仅 model_name 变化，其余参数（API 密钥、接口地址等）无需调整。</span></p>
+            <p class="flex gap-2"><span class="text-violet-600 font-medium shrink-0">2.</span><span>接口地址保持 <span class="font-mono text-xs bg-white border border-slate-200 rounded px-1">https://api.siliconflow.cn/v1</span>，API 密钥等其余参数无需调整，代码与请求格式不变，仅 model_name 变化；</span></p>
+            <p class="flex gap-2"><span class="text-violet-600 font-medium shrink-0">3.</span><span>请求将自动路由至预留资源并享受吞吐保障，无需额外配置。</span></p>
           </div>
 
           <!-- 示例调用 -->
@@ -322,8 +346,62 @@
   </div>
 
   <script>
+    // DeepSeek v4.1 flash 折算系数（与文档 deepseek_v41_flash_factors.json 同源；9/9/24 条）
+    const FACTOR_RULES_DEEPSEEK_V41_FLASH = {
+      "factors": {
+        "input_miss_cache": [
+          { "conditions": { "input_token": { "min": 0, "max": 131072 }, "cache_hit_rate": { "min": 0, "max": 0.6 } }, "factor": 12.0 },
+          { "conditions": { "input_token": { "min": 0, "max": 131072 }, "cache_hit_rate": { "min": 0.6, "max": 0.9 } }, "factor": 11.0 },
+          { "conditions": { "input_token": { "min": 0, "max": 131072 }, "cache_hit_rate": { "min": 0.9, "max": null } }, "factor": 10.0 },
+          { "conditions": { "input_token": { "min": 131072, "max": 262144 }, "cache_hit_rate": { "min": 0, "max": 0.6 } }, "factor": 11.0 },
+          { "conditions": { "input_token": { "min": 131072, "max": 262144 }, "cache_hit_rate": { "min": 0.6, "max": 0.9 } }, "factor": 12.0 },
+          { "conditions": { "input_token": { "min": 131072, "max": 262144 }, "cache_hit_rate": { "min": 0.9, "max": null } }, "factor": 12.0 },
+          { "conditions": { "input_token": { "min": 262144, "max": null }, "cache_hit_rate": { "min": 0, "max": 0.6 } }, "factor": 17.0 },
+          { "conditions": { "input_token": { "min": 262144, "max": null }, "cache_hit_rate": { "min": 0.6, "max": 0.9 } }, "factor": 34.0 },
+          { "conditions": { "input_token": { "min": 262144, "max": null }, "cache_hit_rate": { "min": 0.9, "max": null } }, "factor": 18.0 }
+        ],
+        "input_hit_cache": [
+          { "conditions": { "input_token": { "min": 0, "max": 131072 }, "cache_hit_rate": { "min": 0, "max": 0.6 } }, "factor": 1.0 },
+          { "conditions": { "input_token": { "min": 0, "max": 131072 }, "cache_hit_rate": { "min": 0.6, "max": 0.9 } }, "factor": 1.0 },
+          { "conditions": { "input_token": { "min": 0, "max": 131072 }, "cache_hit_rate": { "min": 0.9, "max": null } }, "factor": 1.0 },
+          { "conditions": { "input_token": { "min": 131072, "max": 262144 }, "cache_hit_rate": { "min": 0, "max": 0.6 } }, "factor": 1.0 },
+          { "conditions": { "input_token": { "min": 131072, "max": 262144 }, "cache_hit_rate": { "min": 0.6, "max": 0.9 } }, "factor": 1.0 },
+          { "conditions": { "input_token": { "min": 131072, "max": 262144 }, "cache_hit_rate": { "min": 0.9, "max": null } }, "factor": 1.0 },
+          { "conditions": { "input_token": { "min": 262144, "max": null }, "cache_hit_rate": { "min": 0, "max": 0.6 } }, "factor": 2.0 },
+          { "conditions": { "input_token": { "min": 262144, "max": null }, "cache_hit_rate": { "min": 0.6, "max": 0.9 } }, "factor": 3.0 },
+          { "conditions": { "input_token": { "min": 262144, "max": null }, "cache_hit_rate": { "min": 0.9, "max": null } }, "factor": 2.0 }
+        ],
+        "output": [
+          { "conditions": { "input_token": { "min": 0, "max": 32768 }, "cache_hit_rate": { "min": 0.9, "max": null }, "output_token": { "min": 0, "max": 1024 } }, "factor": 200.0 },
+          { "conditions": { "input_token": { "min": 0, "max": 32768 }, "cache_hit_rate": { "min": 0.6, "max": 0.9 }, "output_token": { "min": 0, "max": 1024 } }, "factor": 354.0 },
+          { "conditions": { "input_token": { "min": 0, "max": 32768 }, "cache_hit_rate": { "min": 0, "max": 0.6 }, "output_token": { "min": 0, "max": 1024 } }, "factor": 810.0 },
+          { "conditions": { "input_token": { "min": 32768, "max": 65536 }, "cache_hit_rate": { "min": 0.9, "max": null }, "output_token": { "min": 0, "max": 1024 } }, "factor": 266.0 },
+          { "conditions": { "input_token": { "min": 32768, "max": 65536 }, "cache_hit_rate": { "min": 0.6, "max": 0.9 }, "output_token": { "min": 0, "max": 1024 } }, "factor": 586.0 },
+          { "conditions": { "input_token": { "min": 32768, "max": 65536 }, "cache_hit_rate": { "min": 0, "max": 0.6 }, "output_token": { "min": 0, "max": 1024 } }, "factor": 1545.0 },
+          { "conditions": { "input_token": { "min": 65536, "max": 131072 }, "cache_hit_rate": { "min": 0.9, "max": null }, "output_token": { "min": 0, "max": 1024 } }, "factor": 386.0 },
+          { "conditions": { "input_token": { "min": 65536, "max": 131072 }, "cache_hit_rate": { "min": 0.6, "max": 0.9 }, "output_token": { "min": 0, "max": 1024 } }, "factor": 1214.0 },
+          { "conditions": { "input_token": { "min": 65536, "max": 131072 }, "cache_hit_rate": { "min": 0, "max": 0.6 }, "output_token": { "min": 0, "max": 1024 } }, "factor": 3400.0 },
+          { "conditions": { "input_token": { "min": 131072, "max": null }, "cache_hit_rate": { "min": 0.9, "max": null }, "output_token": { "min": 0, "max": 1024 } }, "factor": 680.0 },
+          { "conditions": { "input_token": { "min": 131072, "max": null }, "cache_hit_rate": { "min": 0.6, "max": 0.9 }, "output_token": { "min": 0, "max": 1024 } }, "factor": 2125.0 },
+          { "conditions": { "input_token": { "min": 131072, "max": null }, "cache_hit_rate": { "min": 0, "max": 0.6 }, "output_token": { "min": 0, "max": 1024 } }, "factor": 5667.0 },
+          { "conditions": { "input_token": { "min": 0, "max": 32768 }, "cache_hit_rate": { "min": 0.9, "max": null }, "output_token": { "min": 1024, "max": null } }, "factor": 283.0 },
+          { "conditions": { "input_token": { "min": 0, "max": 32768 }, "cache_hit_rate": { "min": 0.6, "max": 0.9 }, "output_token": { "min": 1024, "max": null } }, "factor": 500.0 },
+          { "conditions": { "input_token": { "min": 0, "max": 32768 }, "cache_hit_rate": { "min": 0, "max": 0.6 }, "output_token": { "min": 1024, "max": null } }, "factor": 1000.0 },
+          { "conditions": { "input_token": { "min": 32768, "max": 65536 }, "cache_hit_rate": { "min": 0.9, "max": null }, "output_token": { "min": 1024, "max": null } }, "factor": 378.0 },
+          { "conditions": { "input_token": { "min": 32768, "max": 65536 }, "cache_hit_rate": { "min": 0.6, "max": 0.9 }, "output_token": { "min": 1024, "max": null } }, "factor": 850.0 },
+          { "conditions": { "input_token": { "min": 32768, "max": 65536 }, "cache_hit_rate": { "min": 0, "max": 0.6 }, "output_token": { "min": 1024, "max": null } }, "factor": 2125.0 },
+          { "conditions": { "input_token": { "min": 65536, "max": 131072 }, "cache_hit_rate": { "min": 0.9, "max": null }, "output_token": { "min": 1024, "max": null } }, "factor": 548.0 },
+          { "conditions": { "input_token": { "min": 65536, "max": 131072 }, "cache_hit_rate": { "min": 0.6, "max": 0.9 }, "output_token": { "min": 1024, "max": null } }, "factor": 1700.0 },
+          { "conditions": { "input_token": { "min": 65536, "max": 131072 }, "cache_hit_rate": { "min": 0, "max": 0.6 }, "output_token": { "min": 1024, "max": null } }, "factor": 4250.0 },
+          { "conditions": { "input_token": { "min": 131072, "max": null }, "cache_hit_rate": { "min": 0.9, "max": null }, "output_token": { "min": 1024, "max": null } }, "factor": 944.0 },
+          { "conditions": { "input_token": { "min": 131072, "max": null }, "cache_hit_rate": { "min": 0.6, "max": 0.9 }, "output_token": { "min": 1024, "max": null } }, "factor": 2833.0 },
+          { "conditions": { "input_token": { "min": 131072, "max": null }, "cache_hit_rate": { "min": 0, "max": 0.6 }, "output_token": { "min": 1024, "max": null } }, "factor": 8500.0 }
+        ]
+      }
+    };
+
     const packages = [
-      { id: 'P001', type: 'reserved', name: '预留 vTPM', model: 'DeepSeek V4.1', amount: 30, unit: '万 vTPM', used: 0, status: 'active', period: '2026-08-01 ~ 2026-09-01', pools: 'wg-alpha', serverless: true, bind: 'wg-alpha:deepseek-v4.1', factors: [
+      { id: 'pkg-fd7bdf8czadffz4b08zba08zd0f1891aa1fd', type: 'reserved', name: '预留 vTPM', model: 'DeepSeek V4.1', amount: 30, unit: '万 vTPM', used: 0, status: 'active', period: '2026-08-01 ~ 2026-09-01', pools: 'wg-alpha', serverless: true, bind: 'wg-alpha:deepseek-v4.1', factorRules: FACTOR_RULES_DEEPSEEK_V41_FLASH, factors: [
         { input: '0 ~ 128K', cache: '0%', output: '0 ~ 512', inputF: 1.00, cacheF: 0.20, outputF: 1.00 },
         { input: '0 ~ 128K', cache: '0%', output: '512 ~ 4K', inputF: 1.00, cacheF: 0.20, outputF: 2.00 },
         { input: '0 ~ 128K', cache: '50% ~ 100%', output: '0 ~ 512', inputF: 1.00, cacheF: 0.05, outputF: 1.00 },
@@ -348,7 +426,7 @@
     ];
 
     let currentStatus = 'all';
-    let currentType = 'deduction';
+    let currentType = 'reserved';
 
     const statusMap = {
       active: { label: '生效中', cls: 'bg-green-100 text-green-700' },
@@ -362,11 +440,6 @@
         return Math.min(100, Math.round(((p.amount - (p.remain || 0)) / p.amount) * 100));
       }
       return Math.min(100, Math.round((p.used || 0) / p.amount * 100));
-    }
-
-    function updatePackageCardCount() {
-      const activeCount = packages.filter(p => p.status === 'active').length;
-      document.getElementById('package-active-count').textContent = activeCount;
     }
 
     function renderMyPackages() {
@@ -398,18 +471,18 @@
         const grayBadgeCls = isGray ? 'bg-slate-100 text-slate-400' : typeBadgeCls;
 
         return `
-          <div class="sf-card p-5 relative package-item ${p.status} cursor-pointer hover:shadow-md transition-shadow" data-type="${p.type}" onclick="openDetail('${p.id}')">
+          <div class="sf-card p-5 relative package-item group ${p.status} cursor-pointer hover:shadow-md transition-shadow" data-type="${p.type}" onclick="openDetail('${p.id}')">
             <div class="flex items-start justify-between mb-4">
               <div class="flex items-center gap-3">
                 <div class="w-10 h-10 rounded-lg ${grayIconBg} flex items-center justify-center"><i class="fa-solid ${icon}"></i></div>
                 <div>
                   <h3 class="font-semibold ${textColor}">${p.model}</h3>
-                  <span class="inline-block px-2 py-0.5 rounded text-[10px] font-medium ${grayBadgeCls}">${typeLabel}</span>
                 </div>
               </div>
               <span class="px-2 py-1 rounded-full text-xs font-medium ${s.cls}">${s.label}</span>
             </div>
             <div class="mb-4">
+              ${!isVtpm ? `<p class="text-[11px] ${isGray ? 'text-slate-400' : 'text-slate-500'} mb-0.5">剩余额度</p>` : ''}
               <p class="text-3xl font-bold ${amountColor}">
                 ${isVtpm ? p.amount : (p.remain ?? p.amount).toLocaleString()}
                 <span class="text-base font-normal ${isGray ? 'text-slate-400' : 'text-slate-500'}">${p.unit}</span>
@@ -417,11 +490,15 @@
               ${!isVtpm && p.status === 'active' ? `<p class="text-xs text-slate-400 mt-1">剩余 ${p.remain} ${p.unit} / 共 ${p.amount} ${p.unit}</p>` : ''}
             </div>
             <div class="border-t border-slate-100 pt-3 space-y-1 text-xs ${isGray ? 'text-slate-400' : 'text-slate-500'} mb-4">
-              <p>有效期：${p.period}</p>
               ${isVtpm && p.pools ? `<p>工作组：${Array.isArray(p.pools) ? p.pools.join('、') : p.pools}</p>` : ''}
+              <p>有效期：${p.period}</p>
+              <p>ID：<span class="font-mono">${p.id}</span></p>
             </div>
-            <div class="flex items-center gap-3 text-sm">
-              ${isVtpm ? `<a href="monitor.html?pkg=${p.id}" class="text-violet-600 hover:text-violet-700 font-medium" onclick="event.stopPropagation()">查看监控</a><button type="button" class="text-blue-600 hover:text-blue-700 font-medium" onclick="event.stopPropagation(); openDelivery('${p.id}')">使用说明</button>` : ''}
+            <div class="flex items-center justify-between gap-3">
+              <div class="flex items-center gap-3 text-sm">
+                ${isVtpm ? `<button type="button" class="text-blue-600 hover:text-blue-700 font-medium" onclick="event.stopPropagation(); openDelivery('${p.id}')">使用说明</button><a href="monitor.html?pkg=${p.id}" class="text-violet-600 hover:text-violet-700 font-medium" onclick="event.stopPropagation()">查看监控</a>` : ''}
+              </div>
+              <span class="text-xs text-slate-300 group-hover:text-slate-400 shrink-0">详情 <i class="fa-solid fa-chevron-right text-[10px] ml-0.5"></i></span>
             </div>
           </div>
         `;
@@ -430,19 +507,53 @@
 
     let rulePackage = null;
 
+    // 右上角状态飘带的底色（参考图那种低饱和灰蓝）
+    function ribbonBg(status) {
+      return {
+        active: 'bg-emerald-500',
+        used: 'bg-slate-300',
+        expired: 'bg-slate-300',
+        cancelled: 'bg-rose-500'
+      }[status] || 'bg-slate-300';
+    }
+
+    // 有效期精确到秒："2026-08-01 ~ 2026-09-01" → "2026-08-01 00:00:00 ~ 2026-09-01 23:59:59"
+    function fmtPeriodPrecise(period) {
+      if (!period) return '';
+      const parts = period.split('~').map(x => x.trim());
+      if (parts.length !== 2) return period;
+      const withStart = /^\d{4}-\d{2}-\d{2}$/.test(parts[0]) ? parts[0] + ' 00:00:00' : parts[0];
+      const withEnd = /^\d{4}-\d{2}-\d{2}$/.test(parts[1]) ? parts[1] + ' 23:59:59' : parts[1];
+      return `${withStart} ~ ${withEnd}`;
+    }
+
+    // 复制资源包 ID
+    function copyPackageId() {
+      const text = document.getElementById('modal-id').textContent.trim();
+      if (navigator.clipboard) navigator.clipboard.writeText(text);
+      const btn = event.currentTarget;
+      const icon = btn.querySelector('i');
+      icon.className = 'fa-solid fa-check text-xs text-emerald-500';
+      setTimeout(() => { icon.className = 'fa-regular fa-copy text-xs'; }, 1500);
+    }
+
     function openDetail(id) {
       const p = packages.find(x => x.id === id);
       if (!p) return;
       const s = statusMap[p.status];
       const isVtpm = p.type === 'reserved';
 
-      document.getElementById('modal-type').textContent = isVtpm ? '吞吐保障' : '额度抵扣';
-      document.getElementById('modal-type').className = `inline-block px-2 py-0.5 rounded text-xs font-medium mt-1.5 ${isVtpm ? 'bg-blue-50 text-blue-700' : 'bg-green-50 text-green-700'}`;
+      const modalIcon = document.getElementById('modal-icon');
+      modalIcon.className = `w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${isVtpm ? 'bg-violet-50 text-violet-600' : 'bg-emerald-50 text-emerald-600'}`;
+      modalIcon.innerHTML = `<i class="fa-solid ${isVtpm ? 'fa-microchip' : 'fa-coins'}"></i>`;
       document.getElementById('modal-title').textContent = p.model;
-      document.getElementById('modal-amount-label').textContent = isVtpm ? '预留吞吐' : '剩余额度';
       document.getElementById('modal-amount').textContent = `${isVtpm ? p.amount : (p.remain ?? p.amount).toLocaleString()} ${p.unit}`;
-      document.getElementById('modal-status').innerHTML = `<span class="px-2 py-0.5 rounded-full text-xs font-medium ${s.cls}">${s.label}</span>`;
-      document.getElementById('modal-period').textContent = p.period;
+      // 右上角斜飘带：按状态着色
+      const ribbon = document.getElementById('modal-status');
+      ribbon.textContent = s.label;
+      ribbon.className = `absolute top-[62px] -right-[48px] w-[200px] text-center rotate-45 text-white text-xs font-medium py-1.5 tracking-widest ${ribbonBg(p.status)}`;
+      // 有效期精确到秒（period 形如 "2026-08-01 ~ 2026-09-01"）
+      document.getElementById('modal-period').textContent = fmtPeriodPrecise(p.period);
 
       document.getElementById('modal-id').textContent = p.id;
       const poolRow = document.getElementById('modal-pool-row');
@@ -455,9 +566,9 @@
       }
       if (isVtpm) {
         serverlessRow.classList.remove('hidden');
-        document.getElementById('modal-serverless').innerHTML = p.serverless
-          ? '<span class="text-blue-700">超量路由 Serverless，按量计费</span>'
-          : '<span class="text-slate-500">超量限流 429</span>';
+        document.getElementById('modal-serverless').textContent = p.serverless
+          ? '超量路由 Serverless，按量计费'
+          : '超量限流 429';
       } else {
         serverlessRow.classList.add('hidden');
       }
@@ -475,6 +586,18 @@
       const ruleActions = document.getElementById('modal-rule-actions');
       ruleActions.classList.toggle('hidden', !isVtpm);
       ruleActions.classList.toggle('flex', isVtpm);
+      // 说明条款按类型区分（Tokens 包不提 model_name）
+      document.getElementById('modal-notes').innerHTML = isVtpm
+        ? [
+            '<p>· 请在有效期内使用，逾期未使用部分不予退还；</p>',
+            '<p>· 不可出售、转让或折抵现金；</p>',
+            '<p>· 预留吞吐保障仅对「工作组名称:原模型名称」格式的专属 model_name 生效。</p>'
+          ].join('')
+        : [
+            '<p>· 适用于平台按 token 计量计费的模型服务；</p>',
+            '<p>· 请在有效期内使用，逾期未使用部分不予退还；</p>',
+            '<p>· 不可出售、转让或折抵现金。</p>'
+          ].join('');
       rulePackage = p;
 
       document.getElementById('detail-modal').classList.remove('hidden');
@@ -497,41 +620,26 @@
         title.textContent = '折算系数';
         subtitle.textContent = `${rulePackage.model} · ${rulePackage.id}`;
         body.innerHTML = `
-          <p class="text-xs text-slate-500">预留 vTPM 一经售出，其上的折算系数直接绑定，订单生效后保持不变。</p>
-          <div class="overflow-x-auto">
-            <table class="min-w-full text-xs border border-slate-200 rounded-lg">
-              <thead class="bg-slate-50 text-slate-600">
-                <tr>
-                  <th class="px-3 py-2 text-left font-medium">输入长度区间</th>
-                  <th class="px-3 py-2 text-left font-medium">Cache 命中区间</th>
-                  <th class="px-3 py-2 text-left font-medium">输出长度区间</th>
-                  <th class="px-3 py-2 text-left font-medium">输入未命中系数</th>
-                  <th class="px-3 py-2 text-left font-medium">输入命中系数</th>
-                  <th class="px-3 py-2 text-left font-medium">输出系数</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-slate-100 text-slate-700">
-                ${rulePackage.factors.map(f => `
-                  <tr>
-                    <td class="px-3 py-2">${f.input}</td>
-                    <td class="px-3 py-2">${f.cache}</td>
-                    <td class="px-3 py-2">${f.output}</td>
-                    <td class="px-3 py-2 font-mono">${f.inputF.toFixed(2)}</td>
-                    <td class="px-3 py-2 font-mono">${f.cacheF.toFixed(2)}</td>
-                    <td class="px-3 py-2 font-mono">${f.outputF.toFixed(2)}</td>
-                  </tr>
-                `).join('')}
-              </tbody>
-            </table>
+          <div class="rounded-xl bg-slate-50 border border-slate-200 p-3 text-xs text-slate-600 leading-relaxed">
+            <p class="font-medium text-slate-800 mb-1">折算系数是什么</p>
+            <p>请求的计费 vTPM 消耗 = 未命中缓存输入量 × <b>输入未命中系数</b> + 命中缓存输入量 × <b>输入命中系数</b> + 输出量 × <b>输出系数</b>。系数按请求的输入长度、缓存命中率和输出长度分档查表，取对应档位。</p>
           </div>
+          <div class="factor-tab-bar" id="factor-tab-bar">
+            <button type="button" class="factor-tab" data-factor-tab="miss" onclick="switchFactorTab('miss')">输入未命中系数</button>
+            <button type="button" class="factor-tab" data-factor-tab="hit" onclick="switchFactorTab('hit')">输入命中系数</button>
+            <button type="button" class="factor-tab" data-factor-tab="output" onclick="switchFactorTab('output')">输出系数</button>
+          </div>
+          <div id="factor-tab-body"></div>
+          <p class="text-xs text-slate-500">区间左闭右开；预留 vTPM 一经售出，其上的折算系数直接绑定，订单生效后保持不变。</p>
         `;
+        switchFactorTab('miss');
       } else {
         title.textContent = 'SLO 赔付规则';
         subtitle.textContent = `${rulePackage.model} · ${rulePackage.id}`;
         body.innerHTML = `
           <div class="overflow-x-auto">
             <table class="min-w-full text-xs border border-slate-200 rounded-lg">
-              <thead class="bg-slate-50 text-slate-600">
+              <thead class="bg-slate-50 text-slate-600 sticky top-0 z-10 shadow-[0_1px_0_#e2e8f0]">
                 <tr>
                   <th class="px-3 py-2 text-left font-medium">指标</th>
                   <th class="px-3 py-2 text-left font-medium">目标</th>
@@ -553,6 +661,162 @@
       const modal = document.getElementById('rule-modal');
       modal.classList.remove('hidden');
       modal.classList.add('flex');
+    }
+
+    let currentFactorTab = 'miss';
+
+    // 把 token 数格式化成可读区间：131072 -> 128K，null 表示无上限
+    function fmtTokenRange(r) {
+      const f = (v) => v === null ? '' : (v === 0 ? '0' : (v % 1024 === 0 ? (v / 1024) + 'K' : v + ' tokens'));
+      if (r.max === null) return f(r.min) + '+';
+      return f(r.min) + ' ~ ' + f(r.max);
+    }
+    // 命中率区间：0.6 -> 60%
+    function fmtRateRange(r) {
+      const p = (v) => Math.round(v * 100) + '%';
+      if (r.max === null) return p(r.min) + '+';
+      return p(r.min) + ' ~ ' + p(r.max);
+    }
+    // 系数显示：整数去尾零，非整数保留两位
+    function fmtFactor(v) {
+      return Number.isInteger(v) ? String(v) : v.toFixed(2);
+    }
+
+    function switchFactorTab(tab) {
+      if (!rulePackage) return;
+      const body = document.getElementById('factor-tab-body');
+      const bar = document.getElementById('factor-tab-bar');
+      if (!body || !bar) return;
+      currentFactorTab = tab;
+      Array.from(bar.querySelectorAll('.factor-tab')).forEach(b => {
+        b.classList.toggle('active', b.dataset.factorTab === tab);
+      });
+
+      const rules = rulePackage.factorRules && rulePackage.factorRules.factors;
+      let html = '';
+
+      if (rules) {
+        // 优先用 factorRules（JSON 结构：conditions + factor）
+        if (tab === 'miss' || tab === 'hit') {
+          const key = tab === 'miss' ? 'input_miss_cache' : 'input_hit_cache';
+          const label = tab === 'miss' ? '输入未命中系数' : '输入命中系数';
+          const list = rules[key] || [];
+          html = `
+            <div>
+              <table class="min-w-full text-xs border border-slate-200 rounded-lg">
+                <thead class="bg-slate-50 text-slate-600 sticky top-0 z-10 shadow-[0_1px_0_#e2e8f0]">
+                  <tr>
+                    <th class="px-3 py-2 text-left font-medium">输入长度区间</th>
+                    <th class="px-3 py-2 text-left font-medium">Cache 命中区间</th>
+                    <th class="px-3 py-2 text-left font-medium">${label}</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 text-slate-700">
+                  ${list.map(r => `
+                    <tr>
+                      <td class="px-3 py-2">${fmtTokenRange(r.conditions.input_token)}</td>
+                      <td class="px-3 py-2">${fmtRateRange(r.conditions.cache_hit_rate)}</td>
+                      <td class="px-3 py-2 font-mono">${fmtFactor(r.factor)}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          `;
+        } else {
+          const list = rules.output || [];
+          html = `
+            <div>
+              <table class="min-w-full text-xs border border-slate-200 rounded-lg">
+                <thead class="bg-slate-50 text-slate-600 sticky top-0 z-10 shadow-[0_1px_0_#e2e8f0]">
+                  <tr>
+                    <th class="px-3 py-2 text-left font-medium">输入长度区间</th>
+                    <th class="px-3 py-2 text-left font-medium">Cache 命中区间</th>
+                    <th class="px-3 py-2 text-left font-medium">输出长度区间</th>
+                    <th class="px-3 py-2 text-left font-medium">输出系数</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 text-slate-700">
+                  ${list.map(r => `
+                    <tr>
+                      <td class="px-3 py-2">${fmtTokenRange(r.conditions.input_token)}</td>
+                      <td class="px-3 py-2">${fmtRateRange(r.conditions.cache_hit_rate)}</td>
+                      <td class="px-3 py-2">${fmtTokenRange(r.conditions.output_token)}</td>
+                      <td class="px-3 py-2 font-mono">${fmtFactor(r.factor)}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          `;
+        }
+        body.innerHTML = html;
+        return;
+      }
+
+      // 无 factorRules 的包（如 GLM 4）走旧 mock factors 兜底
+      const factors = rulePackage.factors || [];
+
+      if (tab === 'miss' || tab === 'hit') {
+        const key = tab === 'miss' ? 'inputF' : 'cacheF';
+        const label = tab === 'miss' ? '输入未命中系数' : '输入命中系数';
+        // 输入未命中/命中系数与输出长度无关：按（输入区间 × 命中区间）去重
+        const seen = new Set();
+        const rows = factors.filter(f => {
+          const k = f.input + '|' + f.cache;
+          if (seen.has(k)) return false;
+          seen.add(k);
+          return true;
+        });
+        html = `
+          <div>
+            <table class="min-w-full text-xs border border-slate-200 rounded-lg">
+              <thead class="bg-slate-50 text-slate-600 sticky top-0 z-10 shadow-[0_1px_0_#e2e8f0]">
+                <tr>
+                  <th class="px-3 py-2 text-left font-medium">输入长度区间</th>
+                  <th class="px-3 py-2 text-left font-medium">Cache 命中区间</th>
+                  <th class="px-3 py-2 text-left font-medium">${label}</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100 text-slate-700">
+                ${rows.map(f => `
+                  <tr>
+                    <td class="px-3 py-2">${f.input}</td>
+                    <td class="px-3 py-2">${f.cache}</td>
+                    <td class="px-3 py-2 font-mono">${fmtFactor(f[key])}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+      } else {
+        html = `
+          <div>
+            <table class="min-w-full text-xs border border-slate-200 rounded-lg">
+              <thead class="bg-slate-50 text-slate-600 sticky top-0 z-10 shadow-[0_1px_0_#e2e8f0]">
+                <tr>
+                  <th class="px-3 py-2 text-left font-medium">输入长度区间</th>
+                  <th class="px-3 py-2 text-left font-medium">Cache 命中区间</th>
+                  <th class="px-3 py-2 text-left font-medium">输出长度区间</th>
+                  <th class="px-3 py-2 text-left font-medium">输出系数</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100 text-slate-700">
+                ${factors.map(f => `
+                  <tr>
+                    <td class="px-3 py-2">${f.input}</td>
+                    <td class="px-3 py-2">${f.cache}</td>
+                    <td class="px-3 py-2">${f.output}</td>
+                    <td class="px-3 py-2 font-mono">${fmtFactor(f.outputF)}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+      body.innerHTML = html;
     }
 
     function closeRulePreview() {
@@ -642,7 +906,9 @@ for await (const chunk of stream) {
 
       const tip = document.getElementById('delivery-overflow-tip');
       if (p.serverless) {
-        tip.classList.add('hidden');
+        tip.classList.remove('hidden');
+        tip.className = 'rounded-xl p-4 text-xs leading-relaxed bg-slate-50 text-slate-600 border border-slate-200';
+        tip.innerHTML = '<i class="fa-solid fa-circle-info mr-1"></i>超出预留吞吐的请求将自动按量计费，超出部分不享受吞吐保障。';
       } else {
         tip.classList.remove('hidden');
         tip.className = 'rounded-xl p-4 text-xs leading-relaxed bg-amber-50 text-amber-900 border border-amber-100';
@@ -705,7 +971,6 @@ for await (const chunk of stream) {
     const initialTab = params.get('tab') === 'voucher' ? 'voucher' : params.get('tab') === 'package' ? 'package' : 'balance';
     switchBalanceTab(initialTab);
     renderMyPackages();
-    updatePackageCardCount();
   </script>
 </body>
 </html>
